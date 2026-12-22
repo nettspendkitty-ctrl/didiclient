@@ -14,6 +14,9 @@ final class SettingRows {
 
 	private final boolean stacked;
 	private final int inset;
+	/** Room around the rows. Under a card the header already leaves some at the top. */
+	private final int top;
+	private final int padding;
 	/** Keyed by identity, so each control owns its animation. */
 	private final Map<Object, Anim> anims = new IdentityHashMap<>();
 	private Setting.Slider dragging;
@@ -23,6 +26,9 @@ final class SettingRows {
 	SettingRows(boolean stacked) {
 		this.stacked = stacked;
 		this.inset = stacked ? 7 : 9;
+		// The next module starts one further down, so this puts a switch right in the middle.
+		this.top = stacked ? 3 : 0;
+		this.padding = stacked ? 5 : 4;
 	}
 
 	private static List<Setting> visible(Module module) {
@@ -39,7 +45,7 @@ final class SettingRows {
 	}
 
 	int height(Module module) {
-		return visible(module).stream().mapToInt(this::height).sum() + 4;
+		return visible(module).stream().mapToInt(this::height).sum() + this.padding;
 	}
 
 	private int controlW(Setting setting, int w) {
@@ -52,6 +58,8 @@ final class SettingRows {
 	}
 
 	void draw(GuiGraphicsExtractor g, Module module, int x, int y, int w) {
+		y += this.top;
+
 		for (Setting setting : visible(module)) {
 			int controlX = this.controlX(setting, x, w);
 			int controlW = this.controlW(setting, w);
@@ -60,7 +68,7 @@ final class SettingRows {
 			switch (setting) {
 				case Setting.Toggle toggle -> {
 					Theme.fitted(g, setting.name(), x + this.inset, y + 4, w - 34 - this.inset, Theme.text());
-					Theme.toggle(g, x + w - 28, y + 1, this.anim(toggle).to(toggle.value, 16));
+					Theme.toggle(g, x + w - (this.stacked ? 22 + this.inset : 28), y + 2, this.anim(toggle).to(toggle.value, 16));
 				}
 				case Setting.Slider slider -> {
 					int filled = Math.round(this.anim(slider).to(slider.fraction(), 24) * controlW);
@@ -101,6 +109,8 @@ final class SettingRows {
 
 	/** A click this far below the start of the settings. */
 	void click(Module module, double mx, double below, int x, int w) {
+		below -= this.top;
+
 		for (Setting setting : visible(module)) {
 			int height = this.height(setting);
 

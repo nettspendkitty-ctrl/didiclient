@@ -132,6 +132,17 @@ public class ThemeTest implements FabricClientGameTest {
 		check(Modules.CLICK_BUDDIES.enabled() != burst, "a click should switch a module");
 		this.click(context, 60, 36 + 17 + 8);
 
+		this.click(context, 261, 44); // The arrow on Inventory
+		context.getInput().setCursorPos(0, 0);
+		this.pause(context, 1500);
+		context.takeScreenshot("dropdown_toggle");
+		boolean border = Modules.INVENTORY_BUDDY.value;
+		this.click(context, 250, 36 + 16 + 10);
+		check(Modules.INVENTORY_BUDDY.value != border, "a click should switch a setting");
+		this.click(context, 250, 36 + 16 + 10);
+		this.click(context, 261, 44);
+		this.pause(context, 500);
+
 		this.click(context, 320, 44); // Color theme opens its settings
 		this.pause(context, 600);
 
