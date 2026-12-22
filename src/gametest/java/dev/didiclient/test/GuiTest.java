@@ -10,9 +10,19 @@ import dev.didiclient.client.gui.Scale;
 import dev.didiclient.client.hud.HudModule;
 import dev.didiclient.client.module.Module;
 import dev.didiclient.client.module.Modules;
+import java.util.function.Supplier;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.gui.screens.options.controls.KeyBindsScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 
 /** Opens every screen in the real game and takes screenshots of them. */
 public class GuiTest implements FabricClientGameTest {
@@ -46,6 +56,8 @@ public class GuiTest implements FabricClientGameTest {
 		context.takeScreenshot("menu_from_title");
 		context.setScreen(DidiTitleScreen::new);
 
+		this.testVanillaScreens(context);
+
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
 			context.takeScreenshot("hud");
@@ -71,12 +83,30 @@ public class GuiTest implements FabricClientGameTest {
 			context.takeScreenshot("menu_cream");
 			context.runOnClient(_ -> Modules.CREAM_MODE.toggle());
 
+			context.setScreen(() -> new PauseScreen(true));
+			context.waitTicks(3);
+			context.takeScreenshot("vanilla_pause");
+			context.setScreen(() -> new InventoryScreen(Minecraft.getInstance().player));
+			context.waitTicks(3);
+			context.takeScreenshot("vanilla_inventory");
+
 			context.setScreen(() -> new HudEditScreen(null));
 			context.waitTick();
 			this.testHudDrag(context);
 			context.takeScreenshot("hud_editor");
 			context.setScreen(() -> null);
 		}
+
+		// The world made above is now in the list; select it.
+		this.show(context, "world_list", () -> new SelectWorldScreen(new DidiTitleScreen()));
+		this.pause(context, 700);
+		this.clickPixel(context, 480, 130);
+		this.pause(context, 1300);
+		context.takeScreenshot("vanilla_world_selected");
+		context.runOnClient(_ -> Modules.CREAM_MODE.toggle());
+		this.show(context, "options_cream", () -> new OptionsScreen(new DidiTitleScreen(), Minecraft.getInstance().options));
+		context.runOnClient(_ -> Modules.CREAM_MODE.toggle());
+		context.setScreen(DidiTitleScreen::new);
 	}
 
 	/** Clicks through the title screen and the menu in one window size, at one GUI Scale option. */
@@ -107,15 +137,36 @@ public class GuiTest implements FabricClientGameTest {
 		context.takeScreenshot("menu_" + name);
 	}
 
+	private void testVanillaScreens(ClientGameTestContext context) {
+		this.show(context, "options", () -> new OptionsScreen(new DidiTitleScreen(), Minecraft.getInstance().options));
+		context.clickScreenButton("options.video");
+		context.waitTicks(3);
+		context.takeScreenshot("vanilla_video");
+		this.show(context, "controls", () -> new KeyBindsScreen(new DidiTitleScreen(), Minecraft.getInstance().options));
+		this.show(context, "multiplayer", () -> new JoinMultiplayerScreen(new DidiTitleScreen()));
+		context.clickScreenButton("selectServer.add");
+		context.waitTicks(3);
+		context.takeScreenshot("vanilla_add_server");
+		this.show(context, "multiplayer_warning", () -> new SafetyScreen(new DidiTitleScreen()));
+		this.show(context, "worlds", () -> new SelectWorldScreen(new DidiTitleScreen()));
+		context.setScreen(DidiTitleScreen::new);
+	}
+
+	private void show(ClientGameTestContext context, String name, Supplier<Screen> screen) {
+		context.setScreen(screen::get);
+		this.pause(context, 300);
+		context.takeScreenshot("vanilla_" + name);
+	}
+
 	private void testMenuInput(ClientGameTestContext context) {
 		this.click(context, 50, 86); // Theme category
 		this.pause(context, 600);
-		this.click(context, 333, 142); // "+" on Auto scale
+		this.click(context, 333, 174); // "+" on Auto scale
 		this.pause(context, 600);
 		context.takeScreenshot("menu_theme");
 
-		// The slider track runs from x = 283 to 363, and its card is the fourth.
-		this.drag(context, 343, 156, 323, 156);
+		// The slider track runs from x = 283 to 363, and its card is the fifth.
+		this.drag(context, 343, 188, 323, 188);
 		int size = Modules.MENU_SIZE.get();
 		check(size >= 60 && size <= 65, "slider should be near the middle, was " + size);
 		Modules.MENU_SIZE.set(75);

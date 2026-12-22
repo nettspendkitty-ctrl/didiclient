@@ -22,7 +22,12 @@ public final class Theme {
 
 	/** Switching cream mode fades every colour across. */
 	public static int pick(int dark, int light) {
-		return mix(dark, light, CREAM_MODE.to(Modules.CREAM_MODE.enabled(), 8));
+		return mix(dark, light, creamAmount());
+	}
+
+	/** From 0 (dark) to 1 (cream). */
+	public static float creamAmount() {
+		return CREAM_MODE.to(Modules.CREAM_MODE.enabled(), 8);
 	}
 
 	public static int background() {

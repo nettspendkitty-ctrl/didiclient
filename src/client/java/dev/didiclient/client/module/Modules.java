@@ -25,13 +25,15 @@ public final class Modules {
 			"Movement in menus and the buddy", Category.THEME, true);
 	public static final Module TITLE_SCREEN = new Module("title_screen", "Title screen",
 			"Use the buddy's main menu", Category.THEME, true);
+	public static final Module THEMED_MENUS = new Module("themed_menus", "Themed menus",
+			"Options, multiplayer and the rest", Category.THEME, true);
 	/** Off means our screens follow Minecraft's own GUI Scale option. */
 	public static final Module AUTO_SCALE = new Module("auto_scale", "Auto scale",
 			"Size menus to fit your window", Category.THEME, true, MENU_SIZE);
 
 	public static final List<Module> ALL = List.of(
 			new BuddyHud(), CLICK_BUDDIES, BUDDY_CURSOR,
-			CREAM_MODE, ANIMATIONS, TITLE_SCREEN, AUTO_SCALE);
+			CREAM_MODE, ANIMATIONS, TITLE_SCREEN, THEMED_MENUS, AUTO_SCALE);
 
 	private Modules() {
 	}
