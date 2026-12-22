@@ -1,5 +1,6 @@
 package dev.didiclient.client.mixin;
 
+import dev.didiclient.client.gui.ContainerPanel;
 import dev.didiclient.client.gui.InventorySkin;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -14,14 +15,35 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Sits a buddy on top of the panel. The creative inventory has tabs there instead. */
 @Mixin(AbstractContainerScreen.class)
-abstract class AbstractContainerScreenMixin {
+abstract class AbstractContainerScreenMixin implements ContainerPanel {
 	@Shadow protected int leftPos;
 	@Shadow protected int topPos;
 	@Shadow @Final protected int imageWidth;
+	@Shadow @Final protected int imageHeight;
 
 	@Inject(method = "extractContents", at = @At("HEAD"))
 	private void didiclient$buddy(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
 		if ((Object) this instanceof CreativeModeInventoryScreen) return;
 		InventorySkin.buddy(graphics, (Screen) (Object) this, this.leftPos, this.topPos, this.imageWidth, mouseX, mouseY);
+	}
+
+	@Override
+	public int didiclient$left() {
+		return this.leftPos;
+	}
+
+	@Override
+	public int didiclient$top() {
+		return this.topPos;
+	}
+
+	@Override
+	public int didiclient$width() {
+		return this.imageWidth;
+	}
+
+	@Override
+	public int didiclient$height() {
+		return this.imageHeight;
 	}
 }

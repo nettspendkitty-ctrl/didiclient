@@ -10,6 +10,7 @@ public final class Modules {
 	/** 2 suits the window; every step is one more real pixel per buddy pixel, which keeps it sharp. */
 	public static final Setting.Slider CURSOR_SIZE = new Setting.Slider("Cursor size", 2, 1, 8, 1);
 	public static final Setting.Toggle INVENTORY_BUDDY = new Setting.Toggle("Buddy on top", true);
+	public static final Setting.Toggle BUDDY_HEARTS = new Setting.Toggle("Buddies for hearts", true);
 	public static final Setting.Slider MENU_SIZE = new Setting.Slider("Menu size", 75, 25, 100, 5);
 
 	public static final Module CLICK_BUDDIES = new Module("click_buddies", "Click buddies",
@@ -26,6 +27,10 @@ public final class Modules {
 			"Theme for inventories and chests", Category.GAME, true, INVENTORY_BUDDY);
 	public static final Module HOTBAR = new Module("hotbar", "Hotbar",
 			"A buddy holds the slot you picked", Category.GAME, true);
+	public static final Module HEARTS = new Module("hearts", "Hearts",
+			"Your health in the theme", Category.GAME, true, BUDDY_HEARTS);
+	public static final Module XP_BAR = new Module("xp_bar", "XP bar",
+			"A buddy walks as you level up", Category.GAME, true);
 	public static final Module CREAM_MODE = new Module("cream_mode", "Cream mode",
 			"A light version of the theme", Category.THEME, false);
 	public static final Module ANIMATIONS = new Module("animations", "Animations",
@@ -40,7 +45,7 @@ public final class Modules {
 
 	public static final List<Module> ALL = List.of(
 			new BuddyHud(), CLICK_BUDDIES, BUDDY_CURSOR,
-			INVENTORY, HOTBAR,
+			INVENTORY, HOTBAR, HEARTS, XP_BAR,
 			CREAM_MODE, ANIMATIONS, TITLE_SCREEN, THEMED_MENUS, AUTO_SCALE);
 
 	private Modules() {

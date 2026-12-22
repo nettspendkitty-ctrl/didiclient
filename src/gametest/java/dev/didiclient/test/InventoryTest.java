@@ -14,6 +14,7 @@ import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.world.inventory.MenuType;
 
 /** Opens every kind of container and tries the hotbar. */
@@ -25,13 +26,17 @@ public class InventoryTest implements FabricClientGameTest {
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
 
-			for (String command : List.of("give @a diamond_sword", "give @a grass_block 64", "give @a coal 12", "give @a oak_planks 33",
+			context.runOnClient(client -> client.options.chatVisibility().set(ChatVisiblity.HIDDEN));
+
+			for (String command : List.of("difficulty normal", "gamerule natural_health_regeneration false", "give @a diamond_sword", "give @a grass_block 64", "give @a coal 12", "give @a oak_planks 33",
 					"give @a crafting_table 5", "give @a iron_ingot 20", "item replace entity @a weapon.offhand with torch 16",
-					"item replace entity @a armor.head with iron_helmet", "effect give @a speed 600", "recipe give @a *")) {
+					"item replace entity @a armor.head with iron_helmet", "effect give @a speed 600", "xp set @a 7 levels", "xp set @a 11 points", "recipe give @a *")) {
 				world.getServer().runCommand(command);
 			}
 
-			context.waitTicks(10);
+			world.getServer().runOnServer(server -> server.getPlayerList().getPlayers().getFirst().setHealth(9));
+			context.waitTicks(30);
+			check(context.computeOnClient(client -> client.player.getHealth()) < 20, "the player should be hurt");
 			context.runOnClient(client -> client.gui.toastManager().clear());
 			context.waitTicks(2);
 			context.takeScreenshot("inv_hotbar");
@@ -40,6 +45,24 @@ public class InventoryTest implements FabricClientGameTest {
 			check(context.computeOnClient(client -> client.player.getInventory().getSelectedSlot()) == 4, "slot 5 should be picked");
 			context.takeScreenshot("inv_hotbar_slot5");
 
+			for (String state : List.of("poison", "wither", "absorption")) {
+				world.getServer().runCommand("effect clear @a");
+				world.getServer().runCommand("effect give @a " + state + " 30");
+				context.waitTicks(12);
+				context.takeScreenshot("inv_hearts_" + state);
+			}
+
+			world.getServer().runCommand("effect clear @a");
+			context.runOnClient(_ -> Modules.BUDDY_HEARTS.value = false);
+			context.runOnClient(_ -> Modules.CREAM_MODE.toggle());
+			world.getServer().runCommand("xp set @a 8 levels");
+			context.waitTicks(3);
+			context.getInput().pressKey(options -> options.keyHotbarSlots[1]);
+			context.waitTicks(2);
+			context.takeScreenshot("inv_hearts_plain_cream");
+			context.runOnClient(_ -> Modules.BUDDY_HEARTS.value = true);
+			context.runOnClient(_ -> Modules.CREAM_MODE.toggle());
+			context.waitTicks(20);
 			context.getInput().pressKey(options -> options.keyInventory);
 			context.waitForScreen(InventoryScreen.class);
 			context.getInput().setCursorPos(427, 350);
@@ -93,7 +116,7 @@ public class InventoryTest implements FabricClientGameTest {
 					});
 				}
 
-				context.waitTicks(3);
+				context.waitTicks(6);
 				check(context.computeOnClient(client -> InventorySkin.skinned(client.gui.screen())), name + " should be themed");
 				context.takeScreenshot("inv_box_" + name);
 			});

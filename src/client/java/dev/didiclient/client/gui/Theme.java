@@ -30,6 +30,10 @@ public final class Theme {
 		return CREAM_MODE.to(Modules.CREAM_MODE.enabled(), 8);
 	}
 
+	static float pickAmount(float dark, float light) {
+		return dark + (light - dark) * creamAmount();
+	}
+
 	public static int background() {
 		return pick(0xFF262624, 0xFFFAF9F5);
 	}

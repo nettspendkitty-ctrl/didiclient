@@ -13,22 +13,34 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 
 /**
- * Recolours Minecraft's own inventory pictures. They are all painted in the same few greys, so swapping
- * those for the palette themes every container while each slot stays exactly where it was.
+ * Repaints Minecraft's own inventory pictures. They all use the same few greys, so every container can have
+ * a see-through panel and round glass slots while each slot stays exactly where it was.
  */
 public final class InventorySkin {
 	private static final int VANILLA_LABEL = 0xFF404040;
+	private static final int PANEL = 0xC6C6C6;
+	private static final int SLOT = 0xFF8B8B8B;
+	private static final int SLOT_SHADOW = 0xFF373737;
+	/** The crafter's slots have an extra bevel. */
+	private static final int CRAFTER_LIGHT = 0xFFADADAD;
+	private static final int CRAFTER_DARK = 0xFF737373;
 
 	/** The greys in the pictures: outline, slot shadow, panel shadow, slot, panel, highlight. */
 	private static final int[] GREYS = {0x00, 0x37, 0x55, 0x8B, 0xC6, 0xFF};
-	private static final int[] DARK = {0x141413, 0x181716, 0x1F1E1D, 0x3A3834, 0x262624, 0x4A4741};
-	private static final int[] CREAM = {0x1F1E1D, 0xA8A498, 0xC9C6BA, 0xCFCBBD, 0xF5F3EC, 0xFFFFFF};
+	private static final int[] DARK = {0x141413, 0x181716, 0x1F1E1D, 0x8A6250, 0x211F1E, 0x4A3A33};
+	private static final int[] CREAM = {0x1F1E1D, 0xA8A498, 0xC9C6BA, 0xD09A80, 0xFAF9F5, 0xFFFFFF};
 
 	private static final Map<Identifier, Optional<Picture>> PICTURES = new HashMap<>();
 	/** The screen that has one of our backgrounds, and so needs our label colour. */
 	private static Screen skinned;
+
+	private static Screen buddyScreen;
+	private static long buddyOpened;
+	private static long buddyMoved;
+	private static float buddyX;
 
 	private record Picture(Identifier id, int width, int height) {
 	}
@@ -47,6 +59,12 @@ public final class InventorySkin {
 		Picture picture = picture(id);
 		if (picture == null) return false;
 		skinned = Minecraft.getInstance().gui.screen();
+
+		// The panel itself is see-through, so the dusk goes behind it first.
+		if (skinned instanceof ContainerPanel panel && x == panel.didiclient$left() && y == panel.didiclient$top() && v == 0) {
+			Dusk.draw(g, x + 3, y + 3, panel.didiclient$width() - 6, panel.didiclient$height() - 6, 1);
+		}
+
 		g.blit(RenderPipelines.GUI_TEXTURED, picture.id, x, y, u, v, w, h, regionW, regionH, textureW, textureH, color);
 		return true;
 	}
@@ -107,11 +125,33 @@ public final class InventorySkin {
 		return Modules.CREAM_MODE.enabled() ? Theme.INK : 0xFFE3E0D3;
 	}
 
-	/** A friend on the top edge of the panel. */
+	/** A friend who climbs onto the panel and follows the mouse along its top edge. */
 	public static void buddy(GuiGraphicsExtractor g, Screen screen, int left, int top, int width, int mouseX, int mouseY) {
 		int height = Buddy.HEIGHT * 2;
 		if (!skinned(screen) || !Modules.INVENTORY_BUDDY.value || top < height) return;
-		Buddy.drawWatching(g, left + width - Buddy.WIDTH * 2 - 10, top - height, 2, mouseX, mouseY);
+		long now = Util.getMillis();
+		int buddyW = Buddy.WIDTH * 2;
+		float last = left + width - buddyW - 6;
+
+		if (screen != buddyScreen) {
+			buddyScreen = screen;
+			buddyOpened = buddyMoved = now;
+			buddyX = last;
+		}
+
+		float step = Math.min(100, now - buddyMoved) * 0.07f;
+		buddyMoved = now;
+		float target = Math.clamp(mouseX - buddyW / 2f, left + 6, last);
+		boolean walking = Modules.ANIMATIONS.enabled() && Math.abs(target - buddyX) > 8;
+		if (walking) buddyX += Math.copySign(step, target - buddyX);
+		buddyX = Math.clamp(buddyX, left + 6, last);
+
+		int x = Math.round(buddyX);
+		int y = top - Math.round(height * Anim.easeOut(Anim.progress(buddyOpened, 80, 260)));
+		g.enableScissor(left, top - height - 4, left + width, top);
+		if (walking) Buddy.draw(g, x, y, 2, true);
+		else Buddy.drawWatching(g, x, y, 2, mouseX, mouseY);
+		g.disableScissor();
 	}
 
 	/** Our version of a vanilla picture, made the first time it is needed. Null if there is none. */
@@ -140,26 +180,78 @@ public final class InventorySkin {
 
 	private static void recolour(NativeImage image, String path, boolean cream) {
 		int[] palette = (cream ? CREAM : DARK).clone();
-		// Tabs at the back are darker than the one in front.
-		if (path.contains("tab_") && path.contains("unselected") || path.endsWith("recipe_book/tab.png")) {
-			palette[3] = cream ? 0xDEDACD : 0x1A1918;
-		}
+		boolean container = path.startsWith("textures/gui/container/");
+		boolean arrow = path.endsWith("burn_progress.png") || path.endsWith("brew_progress.png");
+		// Drawn over the dusk, so their own piece of panel has to go.
+		boolean clear = arrow || path.endsWith("/bubbles.png") || path.endsWith("/error.png")
+				|| path.endsWith("/out_of_stock.png") || path.endsWith("/lit_progress.png");
 		// Arrows fill up in orange.
-		if (path.endsWith("burn_progress.png") || path.endsWith("brew_progress.png")) palette[5] = Theme.ACCENT & 0xFFFFFF;
+		if (arrow) palette[5] = Theme.ACCENT & 0xFFFFFF;
+		// The tab in front joins the panel: the sky at the top, the hills at the bottom.
+		if (path.contains("tab_bottom_selected")) palette[4] = cream ? 0xE5AE94 : 0x3A2219;
+		boolean tab = path.contains("/tab_") && !container || path.endsWith("recipe_book/tab.png");
+		if (tab) palette[3] = cream ? 0xDEDACD : 0x1A1918;
+		else if (!container) palette[3] = cream ? 0xCFCBBD : 0x3A3834;
 		boolean orange = path.endsWith("/scroller.png");
 
 		int width = image.getWidth();
 		int height = image.getHeight();
 		int[] before = image.getPixels();
+		int[] after = new int[before.length];
 
 		for (int y = 0; y < height; y++) {
 			for (int x = 0; x < width; x++) {
 				int pixel = before[y * width + x];
 				if (pixel >>> 24 == 0) continue;
 				int rgb = pixel & 0xFFFFFF;
-				if (rgb == 0 && atEdge(before, width, height, x, y)) rgb = Theme.ACCENT;
+
+				if (rgb == PANEL && (clear || container && !nearEdge(before, width, height, x, y, 3))) continue;
+				if (rgb == 0 && nearEdge(before, width, height, x, y, 1)) rgb = Theme.ACCENT;
 				else rgb = recolour(rgb, palette, orange);
-				image.setPixel(x, y, pixel & 0xFF000000 | rgb & 0xFFFFFF);
+				after[y * width + x] = pixel & 0xFF000000 | rgb & 0xFFFFFF;
+			}
+		}
+
+		if (container || path.endsWith("/slot.png") || path.endsWith("chest_slots.png")) slots(before, after, width, height, cream);
+
+		for (int i = 0; i < after.length; i++) {
+			image.setPixel(i % width, i / width, after[i]);
+		}
+	}
+
+	private static boolean isSlotShadow(int pixel) {
+		return pixel == SLOT_SHADOW || pixel == SLOT_SHADOW + 0x010101;
+	}
+
+	/** Finds the slots by their dark top and left sides, and turns each into round glass. */
+	private static void slots(int[] before, int[] after, int width, int height, boolean cream) {
+		int glass = cream ? 0x66B98A72 : 0xA8141413;
+		int frame = cream ? 0xB0D09A80 : 0xB08A5A46;
+
+		for (int y = 0; y < height; y++) {
+			for (int x = 0; x < width; x++) {
+				// Only from a corner, not from halfway along a side.
+				if (x > 0 && isSlotShadow(before[y * width + x - 1]) || y > 0 && isSlotShadow(before[(y - 1) * width + x])) continue;
+				int w = 0;
+				int h = 0;
+				while (x + w < width && isSlotShadow(before[y * width + x + w])) w++;
+				while (y + h < height && isSlotShadow(before[(y + h) * width + x])) h++;
+				// The brewing stand's pipes run into its slots and leave a gap in one side.
+				if (w > 0 && h > 0 && Math.max(w, h) == 17) w = h = 17;
+				if (w < 12 || h < 12 || x + w >= width || y + h >= height || before[(y + h) * width + x + w] != 0xFFFFFFFF) continue;
+
+				for (int dy = 0; dy <= h; dy++) {
+					for (int dx = 0; dx <= w; dx++) {
+						int i = (y + dy) * width + x + dx;
+						boolean sideX = dx == 0 || dx == w;
+						boolean sideY = dy == 0 || dy == h;
+						if (sideX && sideY) after[i] = 0;
+						else if (sideX || sideY) after[i] = frame;
+						else if (before[i] == SLOT || before[i] == CRAFTER_LIGHT || before[i] == CRAFTER_DARK) after[i] = glass;
+					}
+				}
+
+				x += w;
 			}
 		}
 	}
@@ -188,12 +280,10 @@ public final class InventorySkin {
 		return rgb;
 	}
 
-	/** Whether a black pixel belongs to the outline around the panel, rather than something inside it. */
-	private static boolean atEdge(int[] pixels, int width, int height, int x, int y) {
-		for (int dy = -1; dy <= 1; dy++) {
-			for (int dx = -1; dx <= 1; dx++) {
-				int nx = x + dx;
-				int ny = y + dy;
+	/** Whether the picture ends, or turns transparent, within this many pixels. */
+	private static boolean nearEdge(int[] pixels, int width, int height, int x, int y, int distance) {
+		for (int ny = y - distance; ny <= y + distance; ny++) {
+			for (int nx = x - distance; nx <= x + distance; nx++) {
 				if (nx < 0 || ny < 0 || nx >= width || ny >= height || pixels[ny * width + nx] >>> 24 == 0) return true;
 			}
 		}

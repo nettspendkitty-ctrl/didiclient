@@ -2,6 +2,7 @@ package dev.didiclient.client.mixin;
 
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import dev.didiclient.client.gui.HotbarSkin;
+import dev.didiclient.client.gui.HudSkin;
 import dev.didiclient.client.gui.InventorySkin;
 import dev.didiclient.client.gui.VanillaSkin;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -21,7 +22,7 @@ abstract class GuiGraphicsExtractorMixin {
 		GuiGraphicsExtractor self = (GuiGraphicsExtractor) (Object) this;
 
 		if (VanillaSkin.sprite(self, id, x, y, w, h, color) || InventorySkin.sprite(self, id, x, y, w, h, color)
-				|| HotbarSkin.sprite(self, id, x, y, w, h, color)) {
+				|| HotbarSkin.sprite(self, id, x, y, w, h, color) || HudSkin.sprite(self, id, x, y, w, h, color)) {
 			ci.cancel();
 		}
 	}
@@ -30,7 +31,12 @@ abstract class GuiGraphicsExtractorMixin {
 			at = @At("HEAD"), cancellable = true)
 	private void didiclient$spritePart(RenderPipeline pipeline, Identifier id, int spriteW, int spriteH, int u, int v,
 			int x, int y, int w, int h, int color, CallbackInfo ci) {
-		if (InventorySkin.spritePart((GuiGraphicsExtractor) (Object) this, id, spriteW, spriteH, u, v, x, y, w, h, color)) ci.cancel();
+		GuiGraphicsExtractor self = (GuiGraphicsExtractor) (Object) this;
+
+		if (InventorySkin.spritePart(self, id, spriteW, spriteH, u, v, x, y, w, h, color)
+				|| HudSkin.spritePart(self, id, spriteW, x, y, w, color)) {
+			ci.cancel();
+		}
 	}
 
 	@Inject(method = "blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIIIII)V",
