@@ -11,7 +11,7 @@ A client-side Fabric mod for Minecraft 26.3: a mod menu, a movable HUD buddy and
 - **Dropdown menu** in the menu shows it as panels instead: drag them by the top, click the top to fold them, right click for settings. **Normal menu** goes back.
 - Every screen uses the font from your texture pack, if it has one. High resolution fonts are smoothed, and wide ones shrink to fit.
 - Inventories, chests and every other container wear the theme too, and so do the hotbar, hearts, food, armor and XP bar. Each has a switch under In game.
-- Buddy > Buddy cursor has the cursor size.
+- Buddy > Buddy cursor has the cursor size, and Buddy > Click buddies has how many come out of a click and how big they are.
 - Theme > Cream mode makes all of it light: menus, inventories and the HUD. Light text turns dark wherever the background is cream.
 - Theme > Animated text sends a wave through the letters in the main menu and the mod menu. It rests while Theme > Animations is off.
 - Settings are saved in `config/didiclient.json`.

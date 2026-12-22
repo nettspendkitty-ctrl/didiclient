@@ -45,7 +45,7 @@ public final class BuddyBurst {
 			float unit = Scale.unit();
 			FLYING.add(new Flying((float) x, (float) y,
 					(float) (Math.cos(angle) * speed), (float) (Math.sin(angle) * speed) - 90,
-					(float) random.nextDouble(-7, 7), (float) random.nextDouble(0.5, 1.1), unit,
+					(float) random.nextDouble(-7, 7), (float) random.nextDouble(0.5, 1.1) * Modules.CLICK_SIZE.get() / 2, unit,
 					Theme.tone(COLORS[random.nextInt(COLORS.length)]), Util.getMillis(), (float) random.nextDouble(0.7, 1.2)));
 		}
 	}

@@ -12,6 +12,8 @@ import java.util.function.IntSupplier;
 /** Every module in the client. Add new ones here and they show up in the menu by themselves. */
 public final class Modules {
 	public static final Setting.Slider CLICK_AMOUNT = new Setting.Slider("Buddies per click", 8, 1, 20, 1);
+	/** 2 is the normal size, like the cursor's. */
+	public static final Setting.Slider CLICK_SIZE = new Setting.Slider("Buddy size", 2, 1, 8, 1);
 	/** 2 suits the window; every step is one more real pixel per buddy pixel, which keeps it sharp. */
 	public static final Setting.Slider CURSOR_SIZE = new Setting.Slider("Cursor size", 2, 1, 8, 1);
 	public static final Setting.Toggle INVENTORY_BUDDY = new Setting.Toggle("Buddy on the border", true);
@@ -29,7 +31,7 @@ public final class Modules {
 			swatch("Ocean", 0xFF55A3DB), swatch("Grape", 0xFFA98BE3), swatch("Stone", 0xFFA3A3A3), CUSTOM);
 
 	public static final Module CLICK_BUDDIES = new Module("click_buddies", "Click buddies",
-			"Clicks shoot out little buddies", Category.BUDDY, true, CLICK_AMOUNT);
+			"Clicks shoot out little buddies", Category.BUDDY, true, CLICK_AMOUNT, CLICK_SIZE);
 	public static final Module BUDDY_CURSOR = new Module("buddy_cursor", "Buddy cursor",
 			"Your mouse pointer is a buddy", Category.BUDDY, true, CURSOR_SIZE) {
 		@Override

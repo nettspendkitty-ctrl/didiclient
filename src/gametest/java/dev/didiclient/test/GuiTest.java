@@ -39,6 +39,16 @@ public class GuiTest implements FabricClientGameTest {
 		this.pause(context, 150);
 		context.takeScreenshot("title_burst");
 
+		for (int size : new int[] {1, 2, 4, 8}) {
+			this.pause(context, 1300);
+			context.runOnClient(_ -> Modules.CLICK_SIZE.set(size));
+			this.clickPixel(context, 427, 420);
+			this.pause(context, 200);
+			context.takeScreenshot("burst_size_" + size);
+		}
+
+		context.runOnClient(_ -> Modules.CLICK_SIZE.set(2));
+
 		for (int[] size : new int[][] {{640, 480}, {854, 480}, {1280, 720}, {1200, 500}, {320, 240}}) {
 			for (int guiScale : new int[] {0, 1, 2}) {
 				// GUI Scale 0 is "auto"; use that round to try our biggest size.
@@ -178,6 +188,15 @@ public class GuiTest implements FabricClientGameTest {
 		Modules.MENU_SIZE.set(0);
 
 		this.click(context, 50, 68); // Buddy category
+		this.pause(context, 600);
+		this.click(context, 333, 70); // "+" on Click buddies
+		this.pause(context, 600);
+		this.drag(context, 320, 108, 363, 108);
+		check(Modules.CLICK_SIZE.get() == 8, "buddy size slider should reach the end, was " + Modules.CLICK_SIZE.get());
+		this.pause(context, 200);
+		context.takeScreenshot("burst_setting");
+		Modules.CLICK_SIZE.set(2);
+		this.click(context, 333, 70);
 		this.pause(context, 600);
 		this.click(context, 333, 102); // "+" on Buddy cursor
 		this.pause(context, 600);
