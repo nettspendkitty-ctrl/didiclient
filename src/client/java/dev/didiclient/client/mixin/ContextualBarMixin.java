@@ -32,4 +32,9 @@ interface ContextualBarMixin {
 	private static int didiclient$level(int color) {
 		return HudSkin.level(color);
 	}
+
+	@ModifyConstant(method = "extractExperienceLevel", constant = @Constant(intValue = 0xFF000000))
+	private static int didiclient$outline(int color) {
+		return HudSkin.levelOutline(color);
+	}
 }

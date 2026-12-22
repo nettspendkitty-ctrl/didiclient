@@ -14,11 +14,6 @@ public final class TitleBackdrop {
 		draw(g, screenWidth, screenHeight, Theme.creamAmount());
 	}
 
-	/** The night version whatever the mode, for menus with white text. */
-	public static void drawDark(GuiGraphicsExtractor g, int screenWidth, int screenHeight) {
-		draw(g, screenWidth, screenHeight, 0);
-	}
-
 	private static void draw(GuiGraphicsExtractor g, int screenWidth, int screenHeight, float cream) {
 		float scale = DidiTitleScreen.scale();
 		g.pose().pushMatrix();

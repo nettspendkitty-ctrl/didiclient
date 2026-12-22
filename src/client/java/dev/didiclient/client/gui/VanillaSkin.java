@@ -5,18 +5,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 
-/**
- * Repaints the pieces that Minecraft's own menus are built from. Those menus write their text in white,
- * so this always uses the dark palette, even in cream mode.
- */
+/** Repaints the pieces that Minecraft's own menus are built from. */
 public final class VanillaSkin {
-	private static final int CARD = 0xFF30302E;
-	private static final int CARD_LIT = 0xFF46433E;
-	private static final int CARD_OFF = 0xFF252422;
-	private static final int TRACK = 0xFF55534E;
-	private static final int SCREEN_TINT = 0x8C1F1E1D;
-	private static final int LIST_TINT = 0x661F1E1D;
-
 	private VanillaSkin() {
 	}
 
@@ -29,29 +19,31 @@ public final class VanillaSkin {
 	public static boolean sprite(GuiGraphicsExtractor g, Identifier id, int x, int y, int w, int h, int tint) {
 		if (!id.getNamespace().equals("minecraft") || !active()) return false;
 		float alpha = (tint >>> 24) / 255f;
+		// Advancement pop-ups are coloured plates, made for white text.
+		if (id.getPath().startsWith("advancements/") && id.getPath().contains("box")) Ink.offCream();
 
 		switch (id.getPath()) {
-			case "widget/button", "widget/realms_button" -> button(g, x, y, w, h, CARD, 0, alpha);
-			case "widget/button_highlighted", "widget/realms_button_highlighted" -> button(g, x, y, w, h, CARD_LIT, Theme.ACCENT, alpha);
-			case "widget/button_disabled", "widget/realms_button_disabled" -> button(g, x, y, w, h, CARD_OFF, 0, alpha);
-			case "widget/slider" -> framed(g, x, y, w, h, Theme.INK, TRACK, alpha);
-			case "widget/slider_highlighted" -> framed(g, x, y, w, h, Theme.INK, Theme.ACCENT, alpha);
+			case "widget/button", "widget/realms_button" -> button(g, x, y, w, h, card(), 0, alpha);
+			case "widget/button_highlighted", "widget/realms_button_highlighted" -> button(g, x, y, w, h, cardLit(), Theme.ACCENT, alpha);
+			case "widget/button_disabled", "widget/realms_button_disabled" -> button(g, x, y, w, h, cardOff(), 0, alpha);
+			case "widget/slider" -> framed(g, x, y, w, h, inside(), track(), alpha);
+			case "widget/slider_highlighted" -> framed(g, x, y, w, h, inside(), Theme.ACCENT, alpha);
 			case "widget/slider_handle" -> Theme.box(g, x, y, w, h, 2, fade(Theme.ACCENT, alpha));
 			case "widget/slider_handle_highlighted" -> Theme.box(g, x, y, w, h, 2, fade(Theme.ACCENT_LIGHT, alpha));
-			case "widget/text_field" -> framed(g, x, y, w, h, Theme.INK, TRACK, alpha);
-			case "widget/text_field_highlighted" -> framed(g, x, y, w, h, Theme.INK, Theme.ACCENT, alpha);
-			case "widget/checkbox" -> framed(g, x, y, w, h, Theme.INK, TRACK, alpha);
-			case "widget/checkbox_highlighted" -> framed(g, x, y, w, h, Theme.INK, Theme.ACCENT, alpha);
+			case "widget/text_field" -> framed(g, x, y, w, h, inside(), track(), alpha);
+			case "widget/text_field_highlighted" -> framed(g, x, y, w, h, inside(), Theme.ACCENT, alpha);
+			case "widget/checkbox" -> framed(g, x, y, w, h, inside(), track(), alpha);
+			case "widget/checkbox_highlighted" -> framed(g, x, y, w, h, inside(), Theme.ACCENT, alpha);
 			case "widget/checkbox_selected" -> checked(g, x, y, w, h, Theme.ACCENT, alpha);
 			case "widget/checkbox_selected_highlighted" -> checked(g, x, y, w, h, Theme.ACCENT_LIGHT, alpha);
-			case "widget/scroller_background" -> Theme.box(g, x, y, w, h, 1, fade(Theme.INK, alpha));
+			case "widget/scroller_background" -> Theme.box(g, x, y, w, h, 1, fade(pick(Theme.INK, 0xFFEBD5C8), alpha));
 			case "widget/scroller" -> Theme.box(g, x, y, w, h, 1, fade(Theme.ACCENT, alpha));
-			case "widget/tab" -> tab(g, x, y, w, h, CARD_OFF, 0, alpha);
-			case "widget/tab_highlighted" -> tab(g, x, y, w, h, CARD_LIT, 0, alpha);
-			case "widget/tab_selected", "widget/tab_selected_highlighted" -> tab(g, x, y, w, h, CARD, Theme.ACCENT, alpha);
-			case "popup/background" -> framed(g, x, y, w, h, 0xFF262624, Theme.ACCENT, alpha);
+			case "widget/tab" -> tab(g, x, y, w, h, cardOff(), 0, alpha);
+			case "widget/tab_highlighted" -> tab(g, x, y, w, h, cardLit(), 0, alpha);
+			case "widget/tab_selected", "widget/tab_selected_highlighted" -> tab(g, x, y, w, h, card(), Theme.ACCENT, alpha);
+			case "popup/background" -> framed(g, x, y, w, h, pick(0xFF262624, Theme.CREAM), Theme.ACCENT, alpha);
 			// Tooltip sprites have 8 empty pixels on every side. The background brings its own frame.
-			case "tooltip/background" -> framed(g, x + 8, y + 8, w - 16, h - 16, Theme.INK, Theme.ACCENT, alpha);
+			case "tooltip/background" -> framed(g, x + 8, y + 8, w - 16, h - 16, inside(), Theme.ACCENT, alpha);
 			case "tooltip/frame" -> { }
 			default -> {
 				return false;
@@ -66,9 +58,15 @@ public final class VanillaSkin {
 		if (!id.getNamespace().equals("minecraft") || !active()) return false;
 
 		switch (id.getPath()) {
-			case "textures/gui/menu_background.png", "textures/gui/inworld_menu_background.png" -> g.fill(x, y, x + w, y + h, SCREEN_TINT);
-			case "textures/gui/menu_list_background.png", "textures/gui/inworld_menu_list_background.png" -> g.fill(x, y, x + w, y + h, LIST_TINT);
-			case "textures/gui/tab_header_background.png" -> g.fill(x, y, x + w, y + h, Theme.INK);
+			case "textures/gui/menu_background.png", "textures/gui/inworld_menu_background.png" -> {
+				Ink.onCream();
+				g.fill(x, y, x + w, y + h, pick(0x8C1F1E1D, 0xC8FAF9F5));
+			}
+			case "textures/gui/menu_list_background.png", "textures/gui/inworld_menu_list_background.png" -> g.fill(x, y, x + w, y + h, pick(0x661F1E1D, 0x50E9BFA6));
+			case "textures/gui/tab_header_background.png" -> {
+				Ink.onCream();
+				g.fill(x, y, x + w, y + h, pick(Theme.INK, 0xFFF5E6DC));
+			}
 			case "textures/gui/header_separator.png", "textures/gui/inworld_header_separator.png" ->
 					g.fill(x, y + h - 1, x + w, y + h, Theme.ACCENT);
 			case "textures/gui/footer_separator.png", "textures/gui/inworld_footer_separator.png" ->
@@ -81,10 +79,45 @@ public final class VanillaSkin {
 		return true;
 	}
 
+	/** Lights up the world behind inventories. Returns false to leave Minecraft's dark shade. */
+	public static boolean shade(GuiGraphicsExtractor g) {
+		if (!active()) return false;
+		Ink.onCream();
+		if (!Ink.dark()) return false;
+		g.fill(0, 0, g.guiWidth(), g.guiHeight(), 0xB8FAF9F5);
+		return true;
+	}
+
 	/** The outline or the inside of the selected row in a list. */
 	public static int selection(int vanilla, boolean outline) {
 		if (!active()) return vanilla;
-		return outline ? Theme.ACCENT : CARD;
+		return outline ? Theme.ACCENT : card();
+	}
+
+	/** Cream only where the text turns dark along with it. */
+	private static int pick(int dark, int cream) {
+		return Ink.dark() ? Theme.pick(dark, cream) : dark;
+	}
+
+	private static int card() {
+		return pick(0xFF30302E, 0xFFF5DFD2);
+	}
+
+	private static int cardLit() {
+		return pick(0xFF46433E, 0xFFFBCDB6);
+	}
+
+	private static int cardOff() {
+		return pick(0xFF252422, 0xFFEBE7DD);
+	}
+
+	static int track() {
+		return pick(0xFF55534E, 0xFFD9B29C);
+	}
+
+	/** The inside of text fields, tooltips and other frames. */
+	static int inside() {
+		return pick(Theme.INK, 0xFFFFFDF9);
 	}
 
 	private static int fade(int color, float alpha) {

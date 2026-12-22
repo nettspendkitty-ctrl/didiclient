@@ -35,7 +35,7 @@ public final class Modules {
 	public static final Module XP_BAR = new Module("xp_bar", "XP bar",
 			"A buddy walks as you level up", Category.GAME, true);
 	public static final Module CREAM_MODE = new Module("cream_mode", "Cream mode",
-			"A light version of the theme", Category.THEME, false) {
+			"Makes the whole game light", Category.THEME, false) {
 		@Override
 		public void toggle() {
 			super.toggle();

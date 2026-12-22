@@ -116,8 +116,8 @@ public class DidiTitleScreen extends TitleScreen {
 		String copyright = "Copyright Mojang AB";
 		int half = this.layoutWidth() / 2 - 8;
 		int copyrightW = Math.min(Theme.width(copyright), half);
-		Theme.fitted(g, "Minecraft " + SharedConstants.getCurrentVersion().name(), 4, this.layoutHeight() - 11, half, Theme.CREAM);
-		Theme.fitted(g, copyright, this.layoutWidth() - copyrightW - 4, this.layoutHeight() - 11, copyrightW, Theme.CREAM);
+		Theme.fitted(g, "Minecraft " + SharedConstants.getCurrentVersion().name(), 4, this.layoutHeight() - 11, half, Theme.pick(Theme.CREAM, Theme.INK));
+		Theme.fitted(g, copyright, this.layoutWidth() - copyrightW - 4, this.layoutHeight() - 11, copyrightW, Theme.pick(Theme.CREAM, Theme.INK));
 	}
 
 	/** Each letter pops in on its own, then rides a slow wave. */

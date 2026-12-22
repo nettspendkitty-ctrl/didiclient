@@ -62,8 +62,8 @@ public final class HotbarSkin {
 
 		for (int slot = 0; slot < slots; slot++) {
 			int x = 3 + slot * 20;
-			c.box(x, 3, 16, 16, 1, cream ? 0xB0E9BFA6 : 0xD0171210);
-			c.fill(x + 1, 18, x + 15, 19, cream ? 0xFFC98564 : 0xFF6B4334);
+			c.box(x, 3, 16, 16, 1, cream ? 0xD0CF967A : 0xD0171210);
+			c.fill(x + 1, 18, x + 15, 19, cream ? 0xFFB06F52 : 0xFF6B4334);
 		}
 	}
 
@@ -111,8 +111,8 @@ public final class HotbarSkin {
 		c.fill(5, 23, 25, 24, shade);
 		c.fill(4, 22, 26, 23, shade);
 		// The belly is the slot, so the item has to stand out.
-		c.box(7, 4, 16, 16, 1, 0xFF000000 | (cream ? 0xFFF3E6 : 0x3B2821));
-		c.fill(8, 4, 22, 5, 0xFF000000 | (cream ? 0xEFC9B2 : 0x2A1C17));
+		c.box(7, 4, 16, 16, 1, 0xFF000000 | (cream ? 0xE2B096 : 0x3B2821));
+		c.fill(8, 4, 22, 5, 0xFF000000 | (cream ? 0xCF967A : 0x2A1C17));
 	}
 
 	private static Art.Sprite legs(int step) {

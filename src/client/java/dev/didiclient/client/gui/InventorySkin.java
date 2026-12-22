@@ -18,6 +18,7 @@ import net.minecraft.util.Util;
  * a view behind it and floating slots while each slot stays exactly where it was.
  */
 public final class InventorySkin {
+	private static final String ADVANCEMENTS = "textures/gui/advancements/window.png";
 	private static final int VANILLA_LABEL = 0xFF404040;
 	private static final int PANEL = 0xC6C6C6;
 	private static final int SLOT = 0xFF8B8B8B;
@@ -60,6 +61,8 @@ public final class InventorySkin {
 		Art.Picture picture = picture(id);
 		if (picture == null) return false;
 		skinned = Minecraft.getInstance().gui.screen();
+		// Advancements write on plates of their own, which stay the way they are.
+		if (!id.getPath().equals(ADVANCEMENTS)) Ink.onCream();
 
 		// The panel itself is see-through, so the sunset goes behind it first.
 		if (skinned instanceof ContainerPanel panel && x == panel.didiclient$left() && y == panel.didiclient$top() && v == 0) {
@@ -72,7 +75,7 @@ public final class InventorySkin {
 
 	private static boolean isBackground(String path) {
 		return path.startsWith("textures/gui/container/") && !path.endsWith("/gamemode_switcher.png")
-				|| path.equals("textures/gui/recipe_book.png");
+				|| path.equals("textures/gui/recipe_book.png") || path.equals(ADVANCEMENTS);
 	}
 
 	public static boolean sprite(GuiGraphicsExtractor g, Identifier id, int x, int y, int w, int h, int color) {
@@ -86,9 +89,8 @@ public final class InventorySkin {
 				if (highlight == null) highlight = Art.sprite(18, 18, InventorySkin::highlight);
 				highlight.draw(g, x + 3, y + 3, Art.tint(alpha));
 			}
-			// Their text is white, so these stay dark in cream mode.
-			case "container/inventory/effect_background" -> VanillaSkin.framed(g, x, y, w, h, Theme.INK, 0xFF55534E, alpha);
-			case "container/inventory/effect_background_ambient" -> VanillaSkin.framed(g, x, y, w, h, Theme.INK, Theme.ACCENT, alpha);
+			case "container/inventory/effect_background" -> VanillaSkin.framed(g, x, y, w, h, VanillaSkin.inside(), VanillaSkin.track(), alpha);
+			case "container/inventory/effect_background_ambient" -> VanillaSkin.framed(g, x, y, w, h, VanillaSkin.inside(), Theme.ACCENT, alpha);
 			case "recipe_book/overlay_recipe" -> VanillaSkin.framed(g, x, y, w, h, Theme.background(), Theme.ACCENT, alpha);
 			default -> {
 				Art.Picture picture = picture(spriteFile(id));
@@ -135,7 +137,7 @@ public final class InventorySkin {
 	}
 
 	private static boolean handles(String path) {
-		if (path.startsWith("recipe_book/")) return true;
+		if (path.startsWith("recipe_book/") || path.startsWith("advancements/tab_")) return true;
 		// Bundles are drawn in tooltips, and the rest here are pictures of things rather than parts of the panel.
 		return path.startsWith("container/") && !path.startsWith("container/bundle/") && !path.startsWith("container/slot/")
 				&& !path.contains("experience_bar") && !path.startsWith("container/enchanting_table/level_");
@@ -259,7 +261,12 @@ public final class InventorySkin {
 		if (path.contains("tab_bottom_selected")) palette[4] = cream ? 0xE5AE94 : 0x3A2219;
 		boolean tab = path.contains("/tab_") && !container || path.endsWith("recipe_book/tab.png");
 		if (tab) palette[3] = cream ? 0xDEDACD : 0x1A1918;
-		else if (!container) palette[3] = cream ? 0xCFCBBD : 0x3A3834;
+		else if (!container) palette[3] = cream ? 0xE3C3B1 : 0x3A3834;
+		if (cream && !container) palette[1] = 0xEBD5C8;
+		if (cream && container) palette[0] = 0xE9C9B5;
+		if (cream && path.endsWith("/beacon.png")) palette[1] = 0xF9E9DE;
+		// Dark olive fields with light text on them. In cream mode that text turns dark.
+		boolean field = cream && (path.contains("enchant") || path.endsWith("/loom.png") || path.endsWith("/stonecutter.png") || path.contains("anvil/text_field"));
 		boolean orange = path.endsWith("/scroller.png");
 
 		int width = image.getWidth();
@@ -274,6 +281,11 @@ public final class InventorySkin {
 				int rgb = pixel & 0xFFFFFF;
 
 				if (rgb == PANEL && (clear || container && !nearEdge(before, width, height, x, y, 3))) continue;
+				if (field && isOlive(rgb)) {
+					after[y * width + x] = 0xFF000000 | Theme.mix(0xF0DACC, 0xFFF3EA, (rgb >> 8 & 0xFF) / 180f) & 0xFFFFFF;
+					continue;
+				}
+
 				if (rgb == 0 && nearEdge(before, width, height, x, y, 1)) rgb = edge(before, width, height, x, y);
 				else rgb = recolour(rgb, palette, orange);
 				after[y * width + x] = pixel & 0xFF000000 | rgb & 0xFFFFFF;
@@ -285,6 +297,13 @@ public final class InventorySkin {
 		for (int i = 0; i < after.length; i++) {
 			image.setPixel(i % width, i / width, after[i]);
 		}
+	}
+
+	private static boolean isOlive(int rgb) {
+		int red = rgb >> 16 & 0xFF;
+		int green = rgb >> 8 & 0xFF;
+		int blue = rgb & 0xFF;
+		return red >= green && green > blue && red - blue > 12 && red - blue < 50 && red < 0xB4;
 	}
 
 	/** The frame is lit from above. */
@@ -300,8 +319,8 @@ public final class InventorySkin {
 
 	/** Finds the slots by their dark top and left sides, and turns each into a tile that floats over the view. */
 	private static void slots(int[] before, int[] after, int width, int height, boolean cream) {
-		int tile = cream ? 0xA0E9BFA6 : 0xD8171210;
-		int shine = cream ? 0xFFC98564 : 0xFF6B4334;
+		int tile = cream ? 0xC0D9A58C : 0xD8171210;
+		int shine = cream ? 0xFFB87A5D : 0xFF6B4334;
 
 		for (int y = 0; y < height; y++) {
 			for (int x = 0; x < width; x++) {

@@ -58,14 +58,16 @@ public final class HudSkin {
 			".kkbbbbbkk.",
 			"...kbkbk..."};
 	private static final int EDGE = 0xFF1B1614;
+	private static final int CREAM_EDGE = 0xFF8A4A34;
 	private static final int EMPTY = 0xFF45322B;
 
 	/** What each vanilla icon turns into, with and without faces. */
-	private static final Map<Identifier, Art.Sprite> FACES = new HashMap<>();
-	private static final Map<Identifier, Art.Sprite> PLAIN = new HashMap<>();
-	private static final Map<Integer, Art.Sprite> BADGES = new HashMap<>();
-	private static Art.Sprite track;
+	private static final Map<Identifier, Art.Themed> FACES = new HashMap<>();
+	private static final Map<Identifier, Art.Themed> PLAIN = new HashMap<>();
+	private static final Map<Integer, Art.Themed> BADGES = new HashMap<>();
+	private static Art.Themed track;
 	private static Art.Sprite filling;
+	private static Art.Sprite effect;
 	private static Art.Sprite[] walker;
 
 	/** Whole levels plus the part in the bar, so it runs through the end when you level up. */
@@ -78,6 +80,16 @@ public final class HudSkin {
 		String path = id.getPath();
 		if (path.startsWith("hud/heart/")) return Modules.HEARTS.enabled() && icon(g, id, x, y, color);
 		if (path.startsWith("hud/food_") || path.startsWith("hud/armor_")) return Modules.FOOD.enabled() && icon(g, id, x, y, color);
+
+		if (path.startsWith("hud/effect_background") && Modules.CREAM_MODE.enabled()) {
+			if (effect == null) effect = Art.sprite(24, 24, canvas -> {
+				canvas.box(0, 0, 24, 24, 3, 0xFFD98B6B);
+				canvas.box(1, 1, 22, 22, 2, 0xFFFFF6EC);
+			});
+			effect.draw(g, x, y, color);
+			return true;
+		}
+
 		if (!Modules.XP_BAR.enabled()) return false;
 		float alpha = (color >>> 24) / 255f;
 
@@ -109,25 +121,25 @@ public final class HudSkin {
 	}
 
 	private static boolean icon(GuiGraphicsExtractor g, Identifier id, int x, int y, int color) {
-		Map<Identifier, Art.Sprite> icons = Modules.BUDDY_HEARTS.value ? FACES : PLAIN;
-		Art.Sprite sprite = icons.get(id);
+		Map<Identifier, Art.Themed> icons = Modules.BUDDY_HEARTS.value ? FACES : PLAIN;
+		Art.Themed sprite = icons.get(id);
 
 		if (sprite == null) {
-			sprite = Art.sprite(9, 9, canvas -> paint(canvas, id.getPath().substring(4), icons == FACES));
+			sprite = Art.themed(9, 9, (canvas, cream) -> paint(canvas, id.getPath().substring(4), icons == FACES, cream));
 			icons.put(id, sprite);
 		}
 
-		sprite.draw(g, x, y, color);
+		sprite.draw(g, x, y, (color >>> 24) / 255f);
 		return true;
 	}
 
-	private static void paint(Art.Canvas c, String name, boolean face) {
+	private static void paint(Art.Canvas c, String name, boolean face, boolean cream) {
 		if (name.startsWith("armor_")) {
-			paint(c, VEST, name, 0xFFD6CFBF, EMPTY, 0, 5);
+			paint(c, VEST, name, cream ? 0xFF8E9AA8 : 0xFFD6CFBF, EMPTY, 0, 5, cream);
 		} else if (name.startsWith("food_")) {
 			// The food bar fills up from the right.
 			boolean rotten = name.endsWith("_hunger");
-			paint(c, COOKIE, name, rotten ? 0xFF9BA63C : 0xFFDDA066, rotten ? 0xFF4F5A22 : 0xFF6E3B27, 4, 9);
+			paint(c, COOKIE, name, rotten ? 0xFF9BA63C : 0xFFDDA066, rotten ? 0xFF4F5A22 : 0xFF6E3B27, 4, 9, cream);
 		} else {
 			boolean withered = name.contains("withered");
 			int body = withered ? 0xFF55504E
@@ -139,19 +151,21 @@ public final class HudSkin {
 			// Hardcore hearts have glowing eyes.
 			int eyes = !face ? body : withered || name.contains("hardcore") ? Theme.CREAM : EDGE;
 			boolean fromRight = name.contains("vehicle");
-			paint(c, HEART, name, body, eyes, fromRight ? 4 : 0, fromRight ? 9 : 5);
+			paint(c, HEART, name, body, eyes, fromRight ? 4 : 0, fromRight ? 9 : 5, cream);
 		}
 	}
 
 	/** Half icons only have columns {@code from} to {@code to}, over an empty one that is already there. */
-	private static void paint(Art.Canvas c, String[] shape, String name, int body, int eyes, int from, int to) {
+	private static void paint(Art.Canvas c, String[] shape, String name, int body, int eyes, int from, int to, boolean cream) {
+		int outline = cream ? CREAM_EDGE : EDGE;
+		int edge = name.endsWith("_blinking") ? cream ? Theme.ACCENT : Theme.CREAM : outline;
+
 		if (name.contains("container") || name.contains("_empty")) {
-			int edge = name.endsWith("_blinking") ? Theme.CREAM : EDGE;
-			c.picture(shape, 0, 0, LETTERS, edge, 0xFF2E211C, EMPTY, EMPTY, EMPTY);
+			int empty = cream ? 0xFFF0D3C3 : EMPTY;
+			c.picture(shape, 0, 0, LETTERS, edge, cream ? 0xFFE3BFAB : 0xFF2E211C, empty, empty, empty);
 			return;
 		}
 
-		int edge = name.endsWith("_blinking") ? Theme.CREAM : EDGE;
 		c.picture(shape, 0, 0, LETTERS, edge, Theme.mix(body, Theme.CREAM, 0.55f), body, Theme.mix(body, EDGE, 0.3f), eyes);
 
 		if (name.contains("half")) {
@@ -161,29 +175,33 @@ public final class HudSkin {
 	}
 
 	public static int level(int vanilla) {
-		return Modules.XP_BAR.enabled() ? 0xFFFFC9A8 : vanilla;
+		return Modules.XP_BAR.enabled() ? Theme.pick(0xFFFFC9A8, 0xFF9A3F24) : vanilla;
+	}
+
+	public static int levelOutline(int vanilla) {
+		return Modules.XP_BAR.enabled() ? Theme.pick(vanilla, 0xFFFFF6EC) : vanilla;
 	}
 
 	/** A little plate for the level number, which vanilla draws right after this. */
 	public static void badge(GuiGraphicsExtractor g, Font font, int level) {
 		int width = font.width(String.valueOf(level)) + 7;
-		Art.Sprite badge = BADGES.computeIfAbsent(Math.min(width, 100), w -> Art.sprite(w, 13, canvas -> {
-			canvas.box(0, 0, w, 13, 2, EDGE);
-			canvas.box(1, 1, w - 2, 11, 1, 0xFFB85C3F);
+		Art.Themed badge = BADGES.computeIfAbsent(Math.min(width, 100), w -> Art.themed(w, 13, (canvas, cream) -> {
+			canvas.box(0, 0, w, 13, 2, cream ? CREAM_EDGE : EDGE);
+			canvas.box(1, 1, w - 2, 11, 1, cream ? 0xFFD98B6B : 0xFFB85C3F);
 			canvas.fill(2, 1, w - 2, 2, Theme.ACCENT_LIGHT);
-			canvas.box(2, 2, w - 4, 9, 1, 0xFF3B2821);
+			canvas.box(2, 2, w - 4, 9, 1, cream ? 0xFFFFF6EC : 0xFF3B2821);
 		}));
-		badge.draw(g, (g.guiWidth() - width + 6) / 2 - 3, g.guiHeight() - 38, -1);
+		badge.draw(g, (g.guiWidth() - width + 6) / 2 - 3, g.guiHeight() - 38, 1);
 	}
 
 	private static void track(GuiGraphicsExtractor g, int x, int y, float alpha) {
 		if (track == null) {
-			track = Art.sprite(182, 5, canvas -> {
-				canvas.box(0, 0, 182, 5, 1, EDGE);
-				canvas.fill(1, 1, 181, 4, 0xFF3B2A24);
-				canvas.fill(1, 3, 181, 4, 0xFF4E382F);
+			track = Art.themed(182, 5, (canvas, cream) -> {
+				canvas.box(0, 0, 182, 5, 1, cream ? CREAM_EDGE : EDGE);
+				canvas.fill(1, 1, 181, 4, cream ? 0xFFF5DFD2 : 0xFF3B2A24);
+				canvas.fill(1, 3, 181, 4, cream ? 0xFFFFF6EC : 0xFF4E382F);
 				// Ten steps to the next level.
-				for (int i = 1; i < 10; i++) canvas.fill(i * 18 + 1, 1, i * 18 + 2, 4, EDGE);
+				for (int i = 1; i < 10; i++) canvas.fill(i * 18 + 1, 1, i * 18 + 2, 4, cream ? 0xFFD9A58C : EDGE);
 			});
 			filling = Art.sprite(182, 5, canvas -> {
 				for (int i = 1; i < 181; i++) {
@@ -196,7 +214,7 @@ public final class HudSkin {
 			walker = new Art.Sprite[] {walker(WALKER), walker(WALKER_STEP)};
 		}
 
-		track.draw(g, x, y, Art.tint(alpha));
+		track.draw(g, x, y, alpha);
 	}
 
 	private static Art.Sprite walker(String[] rows) {
