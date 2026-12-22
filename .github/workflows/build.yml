@@ -15,8 +15,17 @@ jobs:
         with:
           java-version: '25'
           distribution: 'microsoft'
+      # Keeps downloaded libraries between runs.
+      - uses: gradle/actions/setup-gradle@v6
       - run: chmod +x ./gradlew
-      - run: ./gradlew build
+      # The library servers sometimes turn GitHub's shared machines away for a moment, so try again.
+      - name: build
+        run: |
+          for wait in 30 90 0; do
+            ./gradlew build && exit 0
+            sleep $wait
+          done
+          exit 1
       - uses: actions/upload-artifact@v7
         with:
           name: didiclient
