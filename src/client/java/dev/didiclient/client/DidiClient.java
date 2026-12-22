@@ -9,6 +9,8 @@ import dev.didiclient.client.hud.HudModule;
 import dev.didiclient.client.module.Module;
 import dev.didiclient.client.module.Modules;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
@@ -21,6 +23,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class DidiClient implements ClientModInitializer {
+	/** Set by /didi. The chat closes itself after a command, so the menu has to wait for the tick to end. */
+	private boolean menuRequested;
+
 	public static final String MOD_ID = "didiclient";
 	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
 
@@ -41,8 +46,19 @@ public class DidiClient implements ClientModInitializer {
 				InputConstants.KEY_RSHIFT,
 				KeyMapping.Category.register(id("main"))));
 
+		ClientCommandRegistrationCallback.EVENT.register((dispatcher, _) ->
+				dispatcher.register(ClientCommands.literal("didi").executes(_ -> {
+					this.menuRequested = true;
+					return 1;
+				})));
+
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			while (openMenu.consumeClick()) {
+				this.menuRequested = true;
+			}
+
+			if (this.menuRequested) {
+				this.menuRequested = false;
 				client.gui.setScreen(new MenuScreen(null));
 			}
 		});

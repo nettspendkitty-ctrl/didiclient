@@ -52,6 +52,13 @@ public class GuiTest implements FabricClientGameTest {
 
 			context.getInput().pressKey(InputConstants.KEY_RSHIFT);
 			context.waitForScreen(MenuScreen.class);
+			context.setScreen(() -> null);
+
+			context.getInput().pressKey(options -> options.keyChat);
+			context.waitTick();
+			context.getInput().typeChars("/didi");
+			context.getInput().holdKeyFor(InputConstants.KEY_RETURN, 0);
+			context.waitForScreen(MenuScreen.class);
 			this.pause(context, 160);
 			context.takeScreenshot("menu_opening");
 			this.pause(context, 900);

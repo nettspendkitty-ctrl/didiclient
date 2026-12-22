@@ -2,7 +2,7 @@
 
 A client-side Fabric mod for Minecraft 26.3: a mod menu, a movable HUD buddy and a custom title screen.
 
-- **Right Shift** opens the menu. Click a card to toggle it, and `+` (or right click) for its settings.
+- Type `/didi` in chat (or press **Right Shift**) to open the menu. Click a card to toggle it, and `+` (or right click) for its settings.
 - **Move buddy** in the menu lets you drag the HUD buddy around.
 - Clicks shoot out little buddies, and the mouse pointer is one too. Both can be switched off under Buddy.
 - Menus size themselves to the window. Theme > Auto scale has the size slider; switch it off to follow Minecraft's GUI Scale.
