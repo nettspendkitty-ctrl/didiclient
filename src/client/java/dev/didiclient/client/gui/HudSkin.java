@@ -83,8 +83,8 @@ public final class HudSkin {
 
 		if (path.startsWith("hud/effect_background") && Modules.CREAM_MODE.enabled()) {
 			if (effect == null) effect = Art.sprite(24, 24, canvas -> {
-				canvas.box(0, 0, 24, 24, 3, 0xFFD98B6B);
-				canvas.box(1, 1, 22, 22, 2, 0xFFFFF6EC);
+				canvas.box(0, 0, 24, 24, 3, Theme.tone(0xFFD98B6B));
+				canvas.box(1, 1, 22, 22, 2, Theme.tone(0xFFFFF6EC));
 			});
 			effect.draw(g, x, y, color);
 			return true;
@@ -146,7 +146,7 @@ public final class HudSkin {
 					: name.contains("poisoned") ? 0xFF9BA63C
 					: name.contains("frozen") ? 0xFF7CC8E0
 					: name.contains("absorbing") ? 0xFFE8B84A
-					: name.contains("vehicle") ? 0xFFC9A27E : 0xFFE06C4C;
+					: name.contains("vehicle") ? 0xFFC9A27E : Theme.tone(0xFFE06C4C);
 			if (name.endsWith("_blinking")) body = Theme.mix(body, Theme.CREAM, 0.5f);
 			// Hardcore hearts have glowing eyes.
 			int eyes = !face ? body : withered || name.contains("hardcore") ? Theme.CREAM : EDGE;
@@ -157,12 +157,12 @@ public final class HudSkin {
 
 	/** Half icons only have columns {@code from} to {@code to}, over an empty one that is already there. */
 	private static void paint(Art.Canvas c, String[] shape, String name, int body, int eyes, int from, int to, boolean cream) {
-		int outline = cream ? CREAM_EDGE : EDGE;
-		int edge = name.endsWith("_blinking") ? cream ? Theme.ACCENT : Theme.CREAM : outline;
+		int outline = Theme.tone(cream ? CREAM_EDGE : EDGE);
+		int edge = name.endsWith("_blinking") ? cream ? Theme.accent() : Theme.CREAM : outline;
 
 		if (name.contains("container") || name.contains("_empty")) {
-			int empty = cream ? 0xFFF0D3C3 : EMPTY;
-			c.picture(shape, 0, 0, LETTERS, edge, cream ? 0xFFE3BFAB : 0xFF2E211C, empty, empty, empty);
+			int empty = Theme.tone(cream ? 0xFFF0D3C3 : EMPTY);
+			c.picture(shape, 0, 0, LETTERS, edge, Theme.tone(cream ? 0xFFE3BFAB : 0xFF2E211C), empty, empty, empty);
 			return;
 		}
 
@@ -186,10 +186,10 @@ public final class HudSkin {
 	public static void badge(GuiGraphicsExtractor g, Font font, int level) {
 		int width = font.width(String.valueOf(level)) + 7;
 		Art.Themed badge = BADGES.computeIfAbsent(Math.min(width, 100), w -> Art.themed(w, 13, (canvas, cream) -> {
-			canvas.box(0, 0, w, 13, 2, cream ? CREAM_EDGE : EDGE);
-			canvas.box(1, 1, w - 2, 11, 1, cream ? 0xFFD98B6B : 0xFFB85C3F);
-			canvas.fill(2, 1, w - 2, 2, Theme.ACCENT_LIGHT);
-			canvas.box(2, 2, w - 4, 9, 1, cream ? 0xFFFFF6EC : 0xFF3B2821);
+			canvas.box(0, 0, w, 13, 2, Theme.tone(cream ? CREAM_EDGE : EDGE));
+			canvas.box(1, 1, w - 2, 11, 1, Theme.tone(cream ? 0xFFD98B6B : 0xFFB85C3F));
+			canvas.fill(2, 1, w - 2, 2, Theme.accentLight());
+			canvas.box(2, 2, w - 4, 9, 1, Theme.tone(cream ? 0xFFFFF6EC : 0xFF3B2821));
 		}));
 		badge.draw(g, (g.guiWidth() - width + 6) / 2 - 3, g.guiHeight() - 38, 1);
 	}
@@ -197,15 +197,15 @@ public final class HudSkin {
 	private static void track(GuiGraphicsExtractor g, int x, int y, float alpha) {
 		if (track == null) {
 			track = Art.themed(182, 5, (canvas, cream) -> {
-				canvas.box(0, 0, 182, 5, 1, cream ? CREAM_EDGE : EDGE);
-				canvas.fill(1, 1, 181, 4, cream ? 0xFFF5DFD2 : 0xFF3B2A24);
-				canvas.fill(1, 3, 181, 4, cream ? 0xFFFFF6EC : 0xFF4E382F);
+				canvas.box(0, 0, 182, 5, 1, Theme.tone(cream ? CREAM_EDGE : EDGE));
+				canvas.fill(1, 1, 181, 4, Theme.tone(cream ? 0xFFF5DFD2 : 0xFF3B2A24));
+				canvas.fill(1, 3, 181, 4, Theme.tone(cream ? 0xFFFFF6EC : 0xFF4E382F));
 				// Ten steps to the next level.
-				for (int i = 1; i < 10; i++) canvas.fill(i * 18 + 1, 1, i * 18 + 2, 4, cream ? 0xFFD9A58C : EDGE);
+				for (int i = 1; i < 10; i++) canvas.fill(i * 18 + 1, 1, i * 18 + 2, 4, Theme.tone(cream ? 0xFFD9A58C : EDGE));
 			});
 			filling = Art.sprite(182, 5, canvas -> {
 				for (int i = 1; i < 181; i++) {
-					int color = Theme.mix(0xFFC4573A, 0xFFF5B567, i / 180f);
+					int color = Theme.mix(Theme.tone(0xFFC4573A), Theme.tone(0xFFF5B567), i / 180f);
 					canvas.set(i, 1, Theme.mix(color, Theme.CREAM, 0.45f));
 					canvas.set(i, 2, color);
 					canvas.set(i, 3, Theme.mix(color, EDGE, 0.2f));

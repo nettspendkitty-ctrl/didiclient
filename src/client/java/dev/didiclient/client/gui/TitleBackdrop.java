@@ -11,19 +11,15 @@ public final class TitleBackdrop {
 
 	/** Fills a screen of this many GUI units, at the title screen's scale. */
 	public static void draw(GuiGraphicsExtractor g, int screenWidth, int screenHeight) {
-		draw(g, screenWidth, screenHeight, Theme.creamAmount());
-	}
-
-	private static void draw(GuiGraphicsExtractor g, int screenWidth, int screenHeight, float cream) {
 		float scale = DidiTitleScreen.scale();
 		g.pose().pushMatrix();
 		g.pose().scale(scale);
-		drawScaled(g, (int) Math.ceil(screenWidth / scale), (int) Math.ceil(screenHeight / scale), cream);
+		drawScaled(g, (int) Math.ceil(screenWidth / scale), (int) Math.ceil(screenHeight / scale));
 		g.pose().popMatrix();
 	}
 
-	private static void drawScaled(GuiGraphicsExtractor g, int width, int height, float cream) {
-		g.fillGradient(0, 0, width, height, Theme.mix(0xFF1F1E1D, 0xFFFAF9F5, cream), Theme.mix(0xFF5A3426, 0xFFF2D5C4, cream));
+	private static void drawScaled(GuiGraphicsExtractor g, int width, int height) {
+		g.fillGradient(0, 0, width, height, Theme.pick(0xFF1F1E1D, 0xFFFAF9F5), Theme.pick(0xFF5A3426, 0xFFF2D5C4));
 		long time = Modules.ANIMATIONS.enabled() ? Util.getMillis() : 0;
 
 		for (int i = 0; i < 60; i++) {
@@ -33,13 +29,13 @@ public final class TitleBackdrop {
 			int y = Math.floorMod(hash >>> 3, Math.max(1, height * 2 / 3));
 			float twinkle = 0.35f + 0.25f * (float) Math.sin(time / 700.0 + i);
 			int size = i % 7 == 0 ? 2 : 1;
-			g.fill(x, y, x + size, y + size, Theme.withAlpha(Theme.mix(Theme.CREAM, Theme.ACCENT, cream), twinkle));
+			g.fill(x, y, x + size, y + size, Theme.withAlpha(Theme.pick(Theme.CREAM, Theme.ACCENT), twinkle));
 		}
 
-		hills(g, width, height, 34, 0.021, Theme.mix(0xFF7A432F, 0xFFE5AE94, cream));
+		hills(g, width, height, 34, 0.021, Theme.pick(0xFF7A432F, 0xFFE5AE94));
 		walker(g, width, height, 34, 0.021, time, 14, 0);
 		walker(g, width, height, 34, 0.021, time, 9, 0.55f);
-		hills(g, width, height, 18, 0.034, Theme.mix(0xFF3A2219, 0xFFC4623F, cream));
+		hills(g, width, height, 18, 0.034, Theme.pick(0xFF3A2219, 0xFFC4623F));
 	}
 
 	private static int hill(int x, int base, double frequency) {

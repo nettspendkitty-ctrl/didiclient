@@ -53,17 +53,17 @@ public final class HotbarSkin {
 	}
 
 	private static void tray(Art.Canvas c, boolean cream, int slots) {
-		c.box(0, 0, c.w, c.h, 3, 0xFF000000 | (cream ? 0xD98B6B : 0xB85C3F));
-		c.box(1, 0, c.w - 2, 1, 2, 0xFF000000 | (cream ? 0xF2B89C : 0xEB9A7C));
+		c.box(0, 0, c.w, c.h, 3, 0xFF000000 | Theme.tone(cream ? 0xD98B6B : 0xB85C3F));
+		c.box(1, 0, c.w - 2, 1, 2, 0xFF000000 | Theme.tone(cream ? 0xF2B89C : 0xEB9A7C));
 		Art.Canvas view = new Art.Canvas(c.w - 2, 20);
-		Sunset.paint(view, cream, false);
+		Sunset.paint(view, Theme.palette(), cream, false);
 		view.round(2);
 		c.draw(view, 1, 1);
 
 		for (int slot = 0; slot < slots; slot++) {
 			int x = 3 + slot * 20;
-			c.box(x, 3, 16, 16, 1, cream ? 0xD0CF967A : 0xD0171210);
-			c.fill(x + 1, 18, x + 15, 19, cream ? 0xFFB06F52 : 0xFF6B4334);
+			c.box(x, 3, 16, 16, 1, Theme.tone(cream ? 0xD0CF967A : 0xD0171210));
+			c.fill(x + 1, 18, x + 15, 19, Theme.tone(cream ? 0xFFB06F52 : 0xFF6B4334));
 		}
 	}
 
@@ -102,17 +102,17 @@ public final class HotbarSkin {
 	}
 
 	private static void body(Art.Canvas c, boolean cream) {
-		int body = Theme.ACCENT;
-		int shade = 0xFFB85C3F;
+		int body = Theme.accent();
+		int shade = Theme.tone(0xFFB85C3F);
 		c.box(0, 10, 30, 6, 1, body);
 		c.fill(1, 15, 29, 16, shade);
 		c.box(3, 0, 24, 24, 2, body);
-		c.fill(5, 0, 25, 1, Theme.ACCENT_LIGHT);
+		c.fill(5, 0, 25, 1, Theme.accentLight());
 		c.fill(5, 23, 25, 24, shade);
 		c.fill(4, 22, 26, 23, shade);
 		// The belly is the slot, so the item has to stand out.
-		c.box(7, 4, 16, 16, 1, 0xFF000000 | (cream ? 0xE2B096 : 0x3B2821));
-		c.fill(8, 4, 22, 5, 0xFF000000 | (cream ? 0xCF967A : 0x2A1C17));
+		c.box(7, 4, 16, 16, 1, 0xFF000000 | Theme.tone(cream ? 0xE2B096 : 0x3B2821));
+		c.fill(8, 4, 22, 5, 0xFF000000 | Theme.tone(cream ? 0xCF967A : 0x2A1C17));
 	}
 
 	private static Art.Sprite legs(int step) {
@@ -121,7 +121,7 @@ public final class HotbarSkin {
 				int x = new int[] {6, 10, 18, 22}[leg];
 				// Running lifts every other foot.
 				int length = step == 0 ? 3 : (leg + step) % 2 == 0 ? 4 : 2;
-				canvas.fill(x, 0, x + 2, length, 0xFFB85C3F);
+				canvas.fill(x, 0, x + 2, length, Theme.tone(0xFFB85C3F));
 			}
 		});
 	}

@@ -47,7 +47,7 @@ public class HudEditScreen extends Screen {
 		for (HudModule module : modules()) {
 			boolean active = module == this.dragging || this.dragging == null && this.over(module, mouseX, mouseY);
 			g.outline(module.x(this.width) - 1, module.y(this.height) - 1, module.width() + 2, module.height() + 2,
-					active ? Theme.ACCENT : 0x80FAF9F5);
+					active ? Theme.accent() : 0x80FAF9F5);
 			module.renderAt(g);
 		}
 	}

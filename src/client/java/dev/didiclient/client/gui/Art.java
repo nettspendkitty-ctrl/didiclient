@@ -2,7 +2,9 @@ package dev.didiclient.client.gui;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.didiclient.client.DidiClient;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -24,6 +26,7 @@ public final class Art {
 	private static final Identifier SHEET = DidiClient.id("art");
 	private static final Map<Identifier, CompletableFuture<NativeImage>> PREPARING = new HashMap<>();
 	private static final Map<Identifier, Optional<Picture>> READY = new HashMap<>();
+	private static final List<Painted> PAINTED = new ArrayList<>();
 	private static DynamicTexture sheet;
 	private static int nextX;
 	private static int nextY;
@@ -33,6 +36,15 @@ public final class Art {
 	}
 
 	record Picture(Identifier id, int width, int height) {
+	}
+
+	/** How to paint a sprite again. */
+	private record Painted(Sprite sprite, Consumer<Canvas> painter) {
+		void paint() {
+			Canvas canvas = new Canvas(this.sprite.w, this.sprite.h);
+			this.painter.accept(canvas);
+			canvas.copyTo(sheet.getPixels(), this.sprite.u, this.sprite.v);
+		}
 	}
 
 	/** A piece of the shared sheet. */
@@ -81,6 +93,19 @@ public final class Art {
 		}).orElse(null);
 	}
 
+	/** The theme's colours have changed. Sprites keep their place on the sheet, and pictures are made again when needed. */
+	static void repaint() {
+		PREPARING.values().forEach(prepared -> prepared.thenAccept(image -> {
+			if (image != null) image.close();
+		}));
+		PREPARING.clear();
+		READY.values().forEach(picture -> picture.ifPresent(made -> Minecraft.getInstance().getTextureManager().release(made.id())));
+		READY.clear();
+		if (sheet == null) return;
+		PAINTED.forEach(Painted::paint);
+		sheet.upload();
+	}
+
 	static int tint(float alpha) {
 		return Theme.withAlpha(0xFFFFFF, alpha);
 	}
@@ -103,11 +128,11 @@ public final class Art {
 		}
 
 		if (nextY + h > SIZE) throw new IllegalStateException("The art sheet is full");
-		Canvas canvas = new Canvas(w, h);
-		painter.accept(canvas);
-		canvas.copyTo(sheet.getPixels(), nextX, nextY);
-		sheet.upload();
 		Sprite sprite = new Sprite(nextX, nextY, w, h);
+		Painted painted = new Painted(sprite, painter);
+		painted.paint();
+		PAINTED.add(painted);
+		sheet.upload();
 		nextX += w + 1;
 		rowHeight = Math.max(rowHeight, h);
 		return sprite;

@@ -10,13 +10,25 @@ public class Module {
 	public final String description;
 	public final Category category;
 	public final List<Setting> settings;
+	/** False for modules that are only a place for settings. */
+	public final boolean toggles;
 	private boolean enabled;
 
 	public Module(String id, String name, String description, Category category, boolean enabled, Setting... settings) {
+		this(id, name, description, category, true, enabled, settings);
+	}
+
+	/** Just settings, with nothing to switch on or off. */
+	public static Module settings(String id, String name, String description, Category category, Setting... settings) {
+		return new Module(id, name, description, category, false, true, settings);
+	}
+
+	private Module(String id, String name, String description, Category category, boolean toggles, boolean enabled, Setting... settings) {
 		this.id = id;
 		this.name = name;
 		this.description = description;
 		this.category = category;
+		this.toggles = toggles;
 		this.enabled = enabled;
 		this.settings = List.of(settings);
 	}
@@ -30,26 +42,15 @@ public class Module {
 	}
 
 	public void write(JsonObject json) {
-		json.addProperty("enabled", this.enabled);
-
-		for (Setting setting : this.settings) {
-			switch (setting) {
-				case Setting.Toggle toggle -> json.addProperty(toggle.name(), toggle.value);
-				case Setting.Slider slider -> json.addProperty(slider.name(), slider.get());
-			}
-		}
+		if (this.toggles) json.addProperty("enabled", this.enabled);
+		for (Setting setting : this.settings) json.add(setting.name(), setting.save());
 	}
 
 	public void read(JsonObject json) {
-		if (json.has("enabled")) this.enabled = json.get("enabled").getAsBoolean();
+		if (this.toggles && json.has("enabled")) this.enabled = json.get("enabled").getAsBoolean();
 
 		for (Setting setting : this.settings) {
-			if (!json.has(setting.name())) continue;
-
-			switch (setting) {
-				case Setting.Toggle toggle -> toggle.value = json.get(toggle.name()).getAsBoolean();
-				case Setting.Slider slider -> slider.set(json.get(slider.name()).getAsInt());
-			}
+			if (json.has(setting.name())) setting.load(json.get(setting.name()));
 		}
 	}
 }

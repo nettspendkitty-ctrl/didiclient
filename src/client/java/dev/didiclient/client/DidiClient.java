@@ -63,7 +63,7 @@ public class DidiClient implements ClientModInitializer {
 
 			if (this.menuRequested) {
 				this.menuRequested = false;
-				client.gui.setScreen(new MenuScreen(null));
+				client.gui.setScreen(MenuScreen.open(null));
 			}
 		});
 

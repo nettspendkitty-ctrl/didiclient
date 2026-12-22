@@ -41,10 +41,10 @@ public class GuiTest implements FabricClientGameTest {
 
 		for (int[] size : new int[][] {{640, 480}, {854, 480}, {1280, 720}, {1200, 500}, {320, 240}}) {
 			for (int guiScale : new int[] {0, 1, 2}) {
-				// GUI Scale 0 is "auto"; use that round to try our own scaling switched off.
-				if (guiScale == 0) context.runOnClient(_ -> Modules.AUTO_SCALE.toggle());
+				// GUI Scale 0 is "auto"; use that round to try our biggest size.
+				if (guiScale == 0) this.sizes(context, 4);
 				this.testSize(context, size[0], size[1], guiScale);
-				if (guiScale == 0) context.runOnClient(_ -> Modules.AUTO_SCALE.toggle());
+				this.sizes(context, 0);
 			}
 		}
 
@@ -120,7 +120,7 @@ public class GuiTest implements FabricClientGameTest {
 		context.takeScreenshot("title_" + name);
 
 		// The "Didi Client" button, found through its real position.
-		float titleScale = context.computeOnClient(client -> Scale.fit(300, 214, 75) * client.getWindow().getGuiScale());
+		float titleScale = context.computeOnClient(client -> Scale.fit(300, 214, Modules.MAIN_SIZE.get()) * client.getWindow().getGuiScale());
 		int layoutHeight = (int) (height / titleScale);
 		int buttonY = Math.max(10, layoutHeight / 2 - 98) + 78 + 48 + 10;
 		check((buttonY + 34) * titleScale <= height, "title buttons should fit in " + name);
@@ -135,6 +135,13 @@ public class GuiTest implements FabricClientGameTest {
 		this.click(context, 366, 78);
 		context.getInput().setCursorPos(0, 0);
 		context.takeScreenshot("menu_" + name);
+	}
+
+	private void sizes(ClientGameTestContext context, int size) {
+		context.runOnClient(_ -> {
+			Modules.MAIN_SIZE.set(size);
+			Modules.MENU_SIZE.set(size);
+		});
 	}
 
 	private void testVanillaScreens(ClientGameTestContext context) {
@@ -161,15 +168,14 @@ public class GuiTest implements FabricClientGameTest {
 	private void testMenuInput(ClientGameTestContext context) {
 		this.click(context, 50, 104); // Theme category
 		this.pause(context, 600);
-		this.click(context, 333, 174); // "+" on Auto scale
+		this.click(context, 200, 102); // Sizes
 		this.pause(context, 1000);
 		context.takeScreenshot("menu_theme");
 
-		// The slider track runs from x = 283 to 363, in the row under the fifth card.
-		this.drag(context, 343, 188, 323, 188);
-		int size = Modules.MENU_SIZE.get();
-		check(size >= 60 && size <= 65, "slider should be near the middle, was " + size);
-		Modules.MENU_SIZE.set(75);
+		// The slider track runs from x = 283 to 363, in the row under the third card.
+		this.drag(context, 283, 140, 323, 140);
+		check(Modules.MENU_SIZE.get() == 1, "slider should be in the middle, was " + Modules.MENU_SIZE.get());
+		Modules.MENU_SIZE.set(0);
 
 		this.click(context, 50, 68); // Buddy category
 		this.pause(context, 600);

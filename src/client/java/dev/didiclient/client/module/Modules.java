@@ -1,9 +1,13 @@
 package dev.didiclient.client.module;
 
 import com.mojang.blaze3d.platform.cursor.CursorType;
+import dev.didiclient.client.gui.DidiTitleScreen;
 import dev.didiclient.client.gui.InventorySkin;
+import dev.didiclient.client.gui.MenuScreen;
+import dev.didiclient.client.gui.Palette;
 import dev.didiclient.client.hud.BuddyHud;
 import java.util.List;
+import java.util.function.IntSupplier;
 
 /** Every module in the client. Add new ones here and they show up in the menu by themselves. */
 public final class Modules {
@@ -12,7 +16,17 @@ public final class Modules {
 	public static final Setting.Slider CURSOR_SIZE = new Setting.Slider("Cursor size", 2, 1, 8, 1);
 	public static final Setting.Toggle INVENTORY_BUDDY = new Setting.Toggle("Buddy on the border", true);
 	public static final Setting.Toggle BUDDY_HEARTS = new Setting.Toggle("Hearts have faces", true);
-	public static final Setting.Slider MENU_SIZE = new Setting.Slider("Menu size", 75, 25, 100, 5);
+	/** Like Minecraft's GUI Scale: 1 to 4, or 0 for auto. */
+	public static final Setting.Slider MAIN_SIZE = size("Main menu", DidiTitleScreen::sizeLimit);
+	public static final Setting.Slider MENU_SIZE = size("Mod menu", MenuScreen::sizeLimit);
+	private static final Setting.Slider COLOR = new Setting.Slider("Color", 200, 0, 360, 5).when(Modules::customColor);
+	private static final Setting.Slider STRENGTH = new Setting.Slider("Strength", 65, 0, 100, 5).when(Modules::customColor);
+	private static final Setting.Slider BRIGHTNESS = new Setting.Slider("Brightness", 40, 0, 100, 5).when(Modules::customColor);
+	private static final Setting.Swatches.Swatch CUSTOM = new Setting.Swatches.Swatch("Custom",
+			() -> Palette.custom(COLOR.get(), STRENGTH.get(), BRIGHTNESS.get()).accent());
+	public static final Setting.Swatches THEME = new Setting.Swatches("Theme",
+			swatch("Claude", 0xFFD97757), swatch("Rose", 0xFFE5809F), swatch("Gold", 0xFFDDAE4B), swatch("Forest", 0xFF6DB07A),
+			swatch("Ocean", 0xFF55A3DB), swatch("Grape", 0xFFA98BE3), swatch("Stone", 0xFFA3A3A3), CUSTOM);
 
 	public static final Module CLICK_BUDDIES = new Module("click_buddies", "Click buddies",
 			"Clicks shoot out little buddies", Category.BUDDY, true, CLICK_AMOUNT);
@@ -48,15 +62,35 @@ public final class Modules {
 			"Use the buddy's main menu", Category.THEME, true);
 	public static final Module THEMED_MENUS = new Module("themed_menus", "Themed menus",
 			"Options, multiplayer and the rest", Category.THEME, true);
-	/** Off means our screens follow Minecraft's own GUI Scale option. */
-	public static final Module AUTO_SCALE = new Module("auto_scale", "Auto scale",
-			"Size menus to fit your window", Category.THEME, true, MENU_SIZE);
+	public static final Module COLORS = Module.settings("colors", "Color theme",
+			"Pick one or mix your own", Category.THEME, THEME, COLOR, STRENGTH, BRIGHTNESS);
+	public static final Module SIZES = Module.settings("sizes", "Sizes",
+			"Like GUI Scale, from 1 to 4", Category.THEME, MAIN_SIZE, MENU_SIZE);
+	public static final Module DROPDOWN = new Module("dropdown", "Dropdown menu",
+			"This menu as panels you can drag", Category.THEME, false);
 
 	public static final List<Module> ALL = List.of(
 			new BuddyHud(), CLICK_BUDDIES, BUDDY_CURSOR,
 			INVENTORY, HOTBAR, HEARTS, FOOD, XP_BAR,
-			CREAM_MODE, ANIMATIONS, TITLE_SCREEN, THEMED_MENUS, AUTO_SCALE);
+			COLORS, CREAM_MODE, SIZES, DROPDOWN, ANIMATIONS, TITLE_SCREEN, THEMED_MENUS);
 
 	private Modules() {
+	}
+
+	private static Setting.Slider size(String name, IntSupplier limit) {
+		return new Setting.Slider(name, 0, 0, 4, 1).limit(limit).label(size -> size == 0 ? "Auto" : String.valueOf(size));
+	}
+
+	private static Setting.Swatches.Swatch swatch(String name, int color) {
+		return new Setting.Swatches.Swatch(name, () -> color);
+	}
+
+	private static boolean customColor() {
+		return THEME.get() == CUSTOM;
+	}
+
+	/** The colours of the theme that is picked right now. */
+	public static Palette palette() {
+		return customColor() ? Palette.custom(COLOR.get(), STRENGTH.get(), BRIGHTNESS.get()) : Palette.of(THEME.get().color().getAsInt());
 	}
 }

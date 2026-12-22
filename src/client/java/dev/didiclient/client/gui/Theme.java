@@ -1,30 +1,78 @@
 package dev.didiclient.client.gui;
 
 import dev.didiclient.client.module.Modules;
+import it.unimi.dsi.fastutil.ints.Int2IntOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Util;
 
-/** The palette (terracotta, cream, warm charcoal) and the shapes shared by every screen. */
+/**
+ * The colours and the shapes shared by every screen. Colours are written down as they look in the Claude theme
+ * (terracotta, cream, warm charcoal), and {@link #tone} turns them into those of the theme that was picked.
+ */
 public final class Theme {
-	public static final int ACCENT = 0xFFD97757;
-	public static final int ACCENT_LIGHT = 0xFFEB9A7C;
+	/** As designed. To draw with it, use {@link #accent}. */
+	static final int ACCENT = 0xFFD97757;
+	static final int ACCENT_LIGHT = 0xFFEB9A7C;
 	public static final int CREAM = 0xFFFAF9F5;
 	public static final int INK = 0xFF1F1E1D;
 
 	/** How far each corner row is cut in, by corner radius. */
 	private static final int[][] CORNERS = {{}, {1}, {2, 1}, {3, 1, 1}, {4, 2, 1, 1}};
 	private static final Anim CREAM_MODE = new Anim(0);
+	/** For the render thread. Painting in the background goes through a palette of its own. */
+	private static final Int2IntOpenHashMap TONES = new Int2IntOpenHashMap();
+	private static Palette palette = Palette.of(ACCENT);
+	private static int accent = ACCENT;
+	private static int accentLight = ACCENT_LIGHT;
+	/** When the theme changed, or 0 once the inventory pictures are being repainted for it. */
+	private static long repainted;
 	/** Measured once per frame, or 0 when that still has to happen. */
 	private static float fontSize;
 
 	private Theme() {
 	}
 
+	public static int accent() {
+		return accent;
+	}
+
+	public static int accentLight() {
+		return accentLight;
+	}
+
+	static Palette palette() {
+		return palette;
+	}
+
+	/** A colour from the Claude theme in the theme that was picked. */
+	public static int tone(int color) {
+		return TONES.computeIfAbsent(color, palette::tone);
+	}
+
+	private static void updatePalette() {
+		Palette wanted = Modules.palette();
+
+		if (!wanted.equals(palette)) {
+			palette = wanted;
+			TONES.clear();
+			accent = palette.tone(ACCENT);
+			accentLight = palette.tone(ACCENT_LIGHT);
+			Art.repaint();
+			BuddyCursor.update();
+			repainted = Util.getMillis();
+		} else if (repainted != 0 && Util.getMillis() - repainted > 400) {
+			// Not while a colour slider is still moving.
+			repainted = 0;
+			InventorySkin.prepare();
+		}
+	}
+
 	/** Switching cream mode fades every colour across. */
 	public static int pick(int dark, int light) {
-		return mix(dark, light, creamAmount());
+		return mix(tone(dark), tone(light), creamAmount());
 	}
 
 	/** From 0 (dark) to 1 (cream). */
@@ -106,9 +154,10 @@ public final class Theme {
 		return fontSize;
 	}
 
-	/** The font may have changed since the last frame, such as after picking a texture pack. */
+	/** The font and the theme may have changed since the last frame. */
 	public static void newFrame() {
 		fontSize = 0;
+		updatePalette();
 	}
 
 	private static float measureFont() {
@@ -153,7 +202,7 @@ public final class Theme {
 
 	/** A switch whose knob is {@code on} (0 to 1) of the way across. */
 	public static void toggle(GuiGraphicsExtractor g, int x, int y, float on) {
-		box(g, x, y, 22, 12, 3, mix(track(), ACCENT, on));
+		box(g, x, y, 22, 12, 3, mix(track(), accent, on));
 		box(g, x + 2 + Math.round(on * 10), y + 2, 8, 8, 2, CREAM);
 	}
 

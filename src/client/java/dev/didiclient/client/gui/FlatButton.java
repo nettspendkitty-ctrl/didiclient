@@ -21,7 +21,7 @@ public class FlatButton extends Button {
 		int x = this.getX() - grow;
 		int y = this.getY();
 		int w = this.width + grow * 2;
-		int fill = this.primary ? Theme.mix(Theme.ACCENT, Theme.ACCENT_LIGHT, lit) : Theme.mix(Theme.card(), Theme.cardHover(), lit);
+		int fill = this.primary ? Theme.mix(Theme.accent(), Theme.accentLight(), lit) : Theme.mix(Theme.card(), Theme.cardHover(), lit);
 
 		Theme.box(g, x, y + 2, w, this.height, 3, 0x40000000);
 		if (this.isFocused()) Theme.box(g, x - 1, y - 1, w + 2, this.height + 2, 3, Theme.text());
@@ -30,7 +30,7 @@ public class FlatButton extends Button {
 		if (!this.primary && lit > 0) {
 			// An accent underline grows out from the middle.
 			int half = Math.round(lit * (w / 2f - 8));
-			g.fill(x + w / 2 - half, y + this.height - 2, x + w / 2 + half, y + this.height - 1, Theme.ACCENT);
+			g.fill(x + w / 2 - half, y + this.height - 2, x + w / 2 + half, y + this.height - 1, Theme.accent());
 		}
 
 		Theme.centered(g, this.getMessage().getString(), x + w / 2, y + (this.height - 8) / 2, this.width - 8,

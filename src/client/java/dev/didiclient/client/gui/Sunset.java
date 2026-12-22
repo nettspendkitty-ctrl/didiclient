@@ -17,6 +17,8 @@ final class Sunset {
 	private static final int[] CREAM_SKY = {0xFAF9F5, 0xFBF1E8, 0xF9DFCC, 0xF3BF9F, 0xEA9C78};
 	private static final int[] DARK_HILLS = {0x6B3729, 0x43251D, 0x261814};
 	private static final int[] CREAM_HILLS = {0xE3A588, 0xD08C6D, 0xBC7657};
+	private static final int[] DARK_SUN = {0xD9895C, 0xA8512F};
+	private static final int[] CREAM_SUN = {0xFFF6E0, 0xF7C4A0};
 	/** Which pixels change first when one colour fades into the next, for a fade in old pixel art style. */
 	private static final int[] DITHER = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
 
@@ -48,7 +50,7 @@ final class Sunset {
 		int fullH = h + SHADOW * 2;
 		Map<Integer, Identifier> ids = cream ? CREAM : DARK;
 		Identifier id = ids.computeIfAbsent(w << 16 | h, _ -> id(w, h, cream));
-		if (Art.picture(id, () -> image(w, h, cream)) == null) return;
+		if (Art.picture(id, () -> image(w, h, Theme.palette(), cream)) == null) return;
 		g.blit(RenderPipelines.GUI_TEXTURED, id, x - SHADOW, y - SHADOW, 0, 0, fullW, fullH, fullW, fullH, fullW, fullH, Art.tint(alpha));
 	}
 
@@ -57,10 +59,11 @@ final class Sunset {
 	}
 
 	static void prepare(int w, int h, boolean cream) {
-		Art.prepare(id(w, h, cream), () -> image(w, h, cream));
+		Palette palette = Theme.palette();
+		Art.prepare(id(w, h, cream), () -> image(w, h, palette, cream));
 	}
 
-	private static NativeImage image(int w, int h, boolean cream) {
+	private static NativeImage image(int w, int h, Palette palette, boolean cream) {
 		Art.Canvas canvas = new Art.Canvas(w + SHADOW * 2, h + SHADOW * 2);
 
 		for (int i = 0; i < SHADOW; i++) {
@@ -68,7 +71,7 @@ final class Sunset {
 		}
 
 		Art.Canvas view = new Art.Canvas(w - 2, h - 2);
-		paint(view, cream, true);
+		paint(view, palette, cream, true);
 		canvas.draw(view, SHADOW + 1, SHADOW + 1);
 
 		NativeImage image = new NativeImage(canvas.w, canvas.h, true);
@@ -76,9 +79,11 @@ final class Sunset {
 		return image;
 	}
 
-	static void paint(Art.Canvas c, boolean cream, boolean trees) {
-		int[] sky = cream ? CREAM_SKY : DARK_SKY;
-		int[] hills = cream ? CREAM_HILLS : DARK_HILLS;
+	static void paint(Art.Canvas c, Palette palette, boolean cream, boolean trees) {
+		int[] sky = palette.tone(cream ? CREAM_SKY : DARK_SKY);
+		int[] hills = palette.tone(cream ? CREAM_HILLS : DARK_HILLS);
+		int star = cream ? palette.accent() : Theme.CREAM;
+		int[] sun = palette.tone(cream ? CREAM_SUN : DARK_SUN);
 
 		for (int y = 0; y < c.h; y++) {
 			for (int x = 0; x < c.w; x++) c.set(x, y, 0xFF000000 | sky(sky, y / (float) c.h, x, y));
@@ -87,7 +92,7 @@ final class Sunset {
 		for (int i = 0; i < c.w * c.h / 1100; i++) {
 			int hash = (i + 20) * 0x9E3779B1;
 			int y = Math.floorMod(hash >>> 3, Math.max(1, c.h / 2));
-			c.set(Math.floorMod(hash >>> 9, c.w), y, 0xFF000000 | Theme.mix(sky(sky, y / (float) c.h, 0, 0), cream ? Theme.ACCENT : Theme.CREAM, i % 3 == 0 ? 0.55f : 0.25f));
+			c.set(Math.floorMod(hash >>> 9, c.w), y, 0xFF000000 | Theme.mix(sky(sky, y / (float) c.h, 0, 0), star, i % 3 == 0 ? 0.55f : 0.25f));
 		}
 
 		int radius = Math.max(5, Math.round(c.h * 0.24f));
@@ -100,7 +105,7 @@ final class Sunset {
 
 			for (int x = -radius; x <= radius; x++) {
 				if (x * x + y * y > radius * radius + radius / 2) continue;
-				c.set(sunX + x, sunY + y, 0xFF000000 | Theme.mix(cream ? 0xFFF6E0 : 0xD9895C, cream ? 0xF7C4A0 : 0xA8512F, (y + radius) / (radius * 1.6f)));
+				c.set(sunX + x, sunY + y, 0xFF000000 | Theme.mix(sun[0], sun[1], (y + radius) / (radius * 1.6f)));
 			}
 		}
 

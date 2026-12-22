@@ -90,8 +90,8 @@ public final class InventorySkin {
 				highlight.draw(g, x + 3, y + 3, Art.tint(alpha));
 			}
 			case "container/inventory/effect_background" -> VanillaSkin.framed(g, x, y, w, h, VanillaSkin.inside(), VanillaSkin.track(), alpha);
-			case "container/inventory/effect_background_ambient" -> VanillaSkin.framed(g, x, y, w, h, VanillaSkin.inside(), Theme.ACCENT, alpha);
-			case "recipe_book/overlay_recipe" -> VanillaSkin.framed(g, x, y, w, h, Theme.background(), Theme.ACCENT, alpha);
+			case "container/inventory/effect_background_ambient" -> VanillaSkin.framed(g, x, y, w, h, VanillaSkin.inside(), Theme.accent(), alpha);
+			case "recipe_book/overlay_recipe" -> VanillaSkin.framed(g, x, y, w, h, Theme.background(), Theme.accent(), alpha);
 			default -> {
 				Art.Picture picture = picture(spriteFile(id));
 				if (picture == null) return false;
@@ -114,16 +114,17 @@ public final class InventorySkin {
 	}
 
 	private static void highlight(Art.Canvas c) {
-		c.box(0, 0, 18, 18, 2, Theme.ACCENT);
+		c.box(0, 0, 18, 18, 2, Theme.accent());
 		c.box(1, 1, 16, 16, 1, 0);
-		c.box(1, 1, 16, 16, 1, 0x50EB9A7C);
+		c.box(1, 1, 16, 16, 1, Theme.tone(0x50EB9A7C));
+		int corner = Theme.tone(0xFFFFD9C4);
 		// Brighter corners, like a viewfinder.
 		for (int i = 2; i < 6; i++) {
 			for (int far : new int[] {0, 17}) {
-				c.set(i, far, 0xFFFFD9C4);
-				c.set(17 - i, far, 0xFFFFD9C4);
-				c.set(far, i, 0xFFFFD9C4);
-				c.set(far, 17 - i, 0xFFFFD9C4);
+				c.set(i, far, corner);
+				c.set(17 - i, far, corner);
+				c.set(far, i, corner);
+				c.set(far, 17 - i, corner);
 			}
 		}
 	}
@@ -209,7 +210,7 @@ public final class InventorySkin {
 	private static Art.Picture picture(Identifier vanilla) {
 		boolean cream = Modules.CREAM_MODE.enabled();
 		Identifier id = (cream ? CREAM_IDS : DARK_IDS).computeIfAbsent(vanilla, _ -> id(vanilla, cream));
-		return Art.picture(id, () -> load(vanilla, cream));
+		return Art.picture(id, () -> load(vanilla, Theme.palette(), cream));
 	}
 
 	private static Identifier id(Identifier vanilla, boolean cream) {
@@ -220,10 +221,11 @@ public final class InventorySkin {
 	public static void prepare() {
 		boolean cream = Modules.CREAM_MODE.enabled();
 		if (!Modules.INVENTORY.enabled()) return;
+		Palette palette = Theme.palette();
 		var files = Minecraft.getInstance().getVanillaPackResources().asResourceManager();
 
 		files.listResources("textures/gui", file -> file.getPath().endsWith(".png") && themed(file.getPath())).keySet()
-				.forEach(file -> Art.prepare(id(file, cream), () -> load(file, cream)));
+				.forEach(file -> Art.prepare(id(file, cream), () -> load(file, palette, cream)));
 		// The sizes of the inventory, chests and most other panels.
 		for (int height : new int[] {166, 168, 222}) Sunset.prepare(176, height, cream);
 	}
@@ -233,14 +235,14 @@ public final class InventorySkin {
 		return file.startsWith(sprites) ? handles(file.substring(sprites.length())) : isBackground(file);
 	}
 
-	private static NativeImage load(Identifier vanilla, boolean cream) {
+	private static NativeImage load(Identifier vanilla, Palette theme, boolean cream) {
 		// Straight from the game's own files, because a texture pack's picture may not use these greys.
 		var file = Minecraft.getInstance().getVanillaPackResources().asResourceManager().getResource(vanilla);
 		if (file.isEmpty()) return null;
 
 		try (var stream = file.get().open()) {
 			NativeImage image = NativeImage.read(stream);
-			recolour(image, vanilla.getPath(), cream);
+			recolour(image, vanilla.getPath(), theme, cream);
 			return image;
 		} catch (IOException e) {
 			DidiClient.LOGGER.warn("Could not theme {}", vanilla, e);
@@ -248,7 +250,7 @@ public final class InventorySkin {
 		}
 	}
 
-	private static void recolour(NativeImage image, String path, boolean cream) {
+	private static void recolour(NativeImage image, String path, Palette theme, boolean cream) {
 		int[] palette = (cream ? CREAM : DARK).clone();
 		boolean container = path.startsWith("textures/gui/container/");
 		boolean arrow = path.endsWith("burn_progress.png") || path.endsWith("brew_progress.png");
@@ -266,7 +268,10 @@ public final class InventorySkin {
 		if (cream && container) palette[0] = 0xE9C9B5;
 		if (cream && path.endsWith("/beacon.png")) palette[1] = 0xF9E9DE;
 		// Dark olive fields with light text on them. In cream mode that text turns dark.
-		boolean field = cream && (path.contains("enchant") || path.endsWith("/loom.png") || path.endsWith("/stonecutter.png") || path.contains("anvil/text_field"));
+		boolean fields = cream && (path.contains("enchant") || path.endsWith("/loom.png") || path.endsWith("/stonecutter.png") || path.contains("anvil/text_field"));
+		palette = theme.tone(palette);
+		int[] field = theme.tone(0xF0DACC, 0xFFF3EA);
+		int[] frame = theme.tone(Theme.ACCENT_LIGHT, Theme.ACCENT, 0xB85C3F);
 		boolean orange = path.endsWith("/scroller.png");
 
 		int width = image.getWidth();
@@ -281,18 +286,18 @@ public final class InventorySkin {
 				int rgb = pixel & 0xFFFFFF;
 
 				if (rgb == PANEL && (clear || container && !nearEdge(before, width, height, x, y, 3))) continue;
-				if (field && isOlive(rgb)) {
-					after[y * width + x] = 0xFF000000 | Theme.mix(0xF0DACC, 0xFFF3EA, (rgb >> 8 & 0xFF) / 180f) & 0xFFFFFF;
+				if (fields && isOlive(rgb)) {
+					after[y * width + x] = 0xFF000000 | Theme.mix(field[0], field[1], (rgb >> 8 & 0xFF) / 180f) & 0xFFFFFF;
 					continue;
 				}
 
-				if (rgb == 0 && nearEdge(before, width, height, x, y, 1)) rgb = edge(before, width, height, x, y);
-				else rgb = recolour(rgb, palette, orange);
+				if (rgb == 0 && nearEdge(before, width, height, x, y, 1)) rgb = frame[edge(before, width, height, x, y)];
+				else rgb = recolour(rgb, palette, frame[0], orange);
 				after[y * width + x] = pixel & 0xFF000000 | rgb & 0xFFFFFF;
 			}
 		}
 
-		if (container || path.endsWith("/slot.png") || path.endsWith("chest_slots.png")) slots(before, after, width, height, cream);
+		if (container || path.endsWith("/slot.png") || path.endsWith("chest_slots.png")) slots(before, after, width, height, theme, cream);
 
 		for (int i = 0; i < after.length; i++) {
 			image.setPixel(i % width, i / width, after[i]);
@@ -306,11 +311,11 @@ public final class InventorySkin {
 		return red >= green && green > blue && red - blue > 12 && red - blue < 50 && red < 0xB4;
 	}
 
-	/** The frame is lit from above. */
+	/** The frame is lit from above: 0 for the light side, 2 for the dark one. */
 	private static int edge(int[] pixels, int width, int height, int x, int y) {
-		if (y == 0 || pixels[(y - 1) * width + x] >>> 24 == 0) return Theme.ACCENT_LIGHT;
-		if (y == height - 1 || pixels[(y + 1) * width + x] >>> 24 == 0) return 0xB85C3F;
-		return Theme.ACCENT;
+		if (y == 0 || pixels[(y - 1) * width + x] >>> 24 == 0) return 0;
+		if (y == height - 1 || pixels[(y + 1) * width + x] >>> 24 == 0) return 2;
+		return 1;
 	}
 
 	private static boolean isSlotShadow(int pixel) {
@@ -318,9 +323,9 @@ public final class InventorySkin {
 	}
 
 	/** Finds the slots by their dark top and left sides, and turns each into a tile that floats over the view. */
-	private static void slots(int[] before, int[] after, int width, int height, boolean cream) {
-		int tile = cream ? 0xC0D9A58C : 0xD8171210;
-		int shine = cream ? 0xFFB87A5D : 0xFF6B4334;
+	private static void slots(int[] before, int[] after, int width, int height, Palette theme, boolean cream) {
+		int tile = theme.tone(cream ? 0xC0D9A58C : 0xD8171210);
+		int shine = theme.tone(cream ? 0xFFB87A5D : 0xFF6B4334);
 
 		for (int y = 0; y < height; y++) {
 			for (int x = 0; x < width; x++) {
@@ -348,7 +353,7 @@ public final class InventorySkin {
 		}
 	}
 
-	private static int recolour(int rgb, int[] palette, boolean orange) {
+	private static int recolour(int rgb, int[] palette, int highlight, boolean orange) {
 		int red = rgb >> 16 & 0xFF;
 		int green = rgb >> 8 & 0xFF;
 		int blue = rgb & 0xFF;
@@ -356,9 +361,9 @@ public final class InventorySkin {
 		int spread = light - Math.min(red, Math.min(green, blue));
 
 		if (orange || spread > 12 && blue > green + 12) {
-			// Minecraft highlights things in blue and pink. Here that is orange.
+			// Minecraft highlights things in blue and pink. Here that is the colour of the theme.
 			float amount = light / 255f;
-			return Theme.mix(0xFF000000, Theme.ACCENT_LIGHT, amount) & 0xFFFFFF;
+			return Theme.mix(0xFF000000, highlight, amount) & 0xFFFFFF;
 		}
 
 		if (spread > 12) return rgb;

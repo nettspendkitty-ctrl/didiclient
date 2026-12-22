@@ -22,8 +22,15 @@ public class DidiTitleScreen extends TitleScreen {
 	private long opened;
 	private long hopped;
 
+	private static final int NEEDED_W = 300;
+	private static final int NEEDED_H = 214;
+
 	static float scale() {
-		return Scale.fit(300, 214, 75);
+		return Scale.fit(NEEDED_W, NEEDED_H, Modules.MAIN_SIZE.get());
+	}
+
+	public static int sizeLimit() {
+		return Scale.limit(NEEDED_W, NEEDED_H);
 	}
 
 	private int layoutWidth() {
@@ -57,7 +64,7 @@ public class DidiTitleScreen extends TitleScreen {
 				_ -> this.minecraft.gui.setScreen(this.minecraft.options.skipMultiplayerWarning
 						? new JoinMultiplayerScreen(this) : new SafetyScreen(this)))).active = this.minecraft.allowsMultiplayer();
 		this.addRenderableWidget(new FlatButton(x, y + step * 2, BUTTON_W, BUTTON_H, Component.literal("Didi Client"), false,
-				_ -> this.minecraft.gui.setScreen(new MenuScreen(this))));
+				_ -> this.minecraft.gui.setScreen(MenuScreen.open(this))));
 		this.addRenderableWidget(new FlatButton(x, y + step * 3, half, BUTTON_H, Component.translatable("menu.options"), false,
 				_ -> this.minecraft.gui.setScreen(new OptionsScreen(this, this.minecraft.options))));
 		this.addRenderableWidget(new FlatButton(x + half + 4, y + step * 3, half, BUTTON_H, Component.translatable("menu.quit"), false,
@@ -140,7 +147,7 @@ public class DidiTitleScreen extends TitleScreen {
 				g.pose().scale(size);
 				g.pose().translate(-letterWidth / 2f, -4);
 				Theme.text(g, letter, 1, 1, 0x50000000);
-				Theme.text(g, letter, 0, 0, i < 4 ? Theme.ACCENT : Theme.text());
+				Theme.text(g, letter, 0, 0, i < 4 ? Theme.accent() : Theme.text());
 				g.pose().popMatrix();
 			}
 

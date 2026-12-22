@@ -29,7 +29,7 @@ public final class Buddy {
 
 	/** Draws the buddy with its top-left corner at (x, y), each pixel being {@code scale} GUI pixels. */
 	public static void draw(GuiGraphicsExtractor g, int x, int y, int scale, boolean walking) {
-		draw(g, x, y, scale, walking, Theme.ACCENT, 0, 0);
+		draw(g, x, y, scale, walking, Theme.accent(), 0, 0);
 	}
 
 	/** Draws the buddy with its eyes turned towards the mouse. */
@@ -37,7 +37,7 @@ public final class Buddy {
 		double dx = mouseX - (x + WIDTH * scale / 2.0);
 		double dy = mouseY - (y + 3.0 * scale);
 		double length = Math.max(20, Math.hypot(dx, dy));
-		draw(g, x, y, scale, false, Theme.ACCENT, (int) Math.round(dx / length * scale), (int) Math.round(dy / length * scale));
+		draw(g, x, y, scale, false, Theme.accent(), (int) Math.round(dx / length * scale), (int) Math.round(dy / length * scale));
 	}
 
 	private static void draw(GuiGraphicsExtractor g, int x, int y, int scale, boolean walking, int color, int lookX, int lookY) {

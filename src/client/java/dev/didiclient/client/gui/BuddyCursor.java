@@ -19,6 +19,7 @@ public final class BuddyCursor {
 	private static long handle;
 	/** Real pixels per buddy pixel in the current cursor. */
 	private static int scale;
+	private static int color;
 	private static boolean showing;
 	private static boolean failed;
 
@@ -36,9 +37,13 @@ public final class BuddyCursor {
 		showing = false;
 	}
 
-	/** Resizes the cursor after the window or the size setting has changed. */
+	/** Makes a new cursor after the window, the size setting or the theme has changed. */
 	public static void update() {
-		if (showing && scale != wantedScale()) select();
+		if (showing && outdated()) select();
+	}
+
+	private static boolean outdated() {
+		return scale != wantedScale() || color != Theme.accent();
 	}
 
 	private static int wantedScale() {
@@ -49,8 +54,9 @@ public final class BuddyCursor {
 	private static boolean show() {
 		long old = handle;
 
-		if (handle == 0 || scale != wantedScale()) {
+		if (handle == 0 || outdated()) {
 			scale = wantedScale();
+			color = Theme.accent();
 			handle = create();
 
 			if (handle == 0) {
@@ -98,7 +104,7 @@ public final class BuddyCursor {
 		if (solid(x, y)) {
 			int column = x / scale;
 			boolean eye = y / (scale * 2) == 1 && (column == Buddy.LEFT_EYE || column == Buddy.RIGHT_EYE);
-			return eye ? Theme.INK : Theme.ACCENT;
+			return eye ? Theme.INK : Theme.accent();
 		}
 
 		// A cream outline keeps it visible on orange buttons and dark panels alike.

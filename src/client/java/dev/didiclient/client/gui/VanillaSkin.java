@@ -24,26 +24,26 @@ public final class VanillaSkin {
 
 		switch (id.getPath()) {
 			case "widget/button", "widget/realms_button" -> button(g, x, y, w, h, card(), 0, alpha);
-			case "widget/button_highlighted", "widget/realms_button_highlighted" -> button(g, x, y, w, h, cardLit(), Theme.ACCENT, alpha);
+			case "widget/button_highlighted", "widget/realms_button_highlighted" -> button(g, x, y, w, h, cardLit(), Theme.accent(), alpha);
 			case "widget/button_disabled", "widget/realms_button_disabled" -> button(g, x, y, w, h, cardOff(), 0, alpha);
 			case "widget/slider" -> framed(g, x, y, w, h, inside(), track(), alpha);
-			case "widget/slider_highlighted" -> framed(g, x, y, w, h, inside(), Theme.ACCENT, alpha);
-			case "widget/slider_handle" -> Theme.box(g, x, y, w, h, 2, fade(Theme.ACCENT, alpha));
-			case "widget/slider_handle_highlighted" -> Theme.box(g, x, y, w, h, 2, fade(Theme.ACCENT_LIGHT, alpha));
+			case "widget/slider_highlighted" -> framed(g, x, y, w, h, inside(), Theme.accent(), alpha);
+			case "widget/slider_handle" -> Theme.box(g, x, y, w, h, 2, fade(Theme.accent(), alpha));
+			case "widget/slider_handle_highlighted" -> Theme.box(g, x, y, w, h, 2, fade(Theme.accentLight(), alpha));
 			case "widget/text_field" -> framed(g, x, y, w, h, inside(), track(), alpha);
-			case "widget/text_field_highlighted" -> framed(g, x, y, w, h, inside(), Theme.ACCENT, alpha);
+			case "widget/text_field_highlighted" -> framed(g, x, y, w, h, inside(), Theme.accent(), alpha);
 			case "widget/checkbox" -> framed(g, x, y, w, h, inside(), track(), alpha);
-			case "widget/checkbox_highlighted" -> framed(g, x, y, w, h, inside(), Theme.ACCENT, alpha);
-			case "widget/checkbox_selected" -> checked(g, x, y, w, h, Theme.ACCENT, alpha);
-			case "widget/checkbox_selected_highlighted" -> checked(g, x, y, w, h, Theme.ACCENT_LIGHT, alpha);
+			case "widget/checkbox_highlighted" -> framed(g, x, y, w, h, inside(), Theme.accent(), alpha);
+			case "widget/checkbox_selected" -> checked(g, x, y, w, h, Theme.accent(), alpha);
+			case "widget/checkbox_selected_highlighted" -> checked(g, x, y, w, h, Theme.accentLight(), alpha);
 			case "widget/scroller_background" -> Theme.box(g, x, y, w, h, 1, fade(pick(Theme.INK, 0xFFEBD5C8), alpha));
-			case "widget/scroller" -> Theme.box(g, x, y, w, h, 1, fade(Theme.ACCENT, alpha));
+			case "widget/scroller" -> Theme.box(g, x, y, w, h, 1, fade(Theme.accent(), alpha));
 			case "widget/tab" -> tab(g, x, y, w, h, cardOff(), 0, alpha);
 			case "widget/tab_highlighted" -> tab(g, x, y, w, h, cardLit(), 0, alpha);
-			case "widget/tab_selected", "widget/tab_selected_highlighted" -> tab(g, x, y, w, h, card(), Theme.ACCENT, alpha);
-			case "popup/background" -> framed(g, x, y, w, h, pick(0xFF262624, Theme.CREAM), Theme.ACCENT, alpha);
+			case "widget/tab_selected", "widget/tab_selected_highlighted" -> tab(g, x, y, w, h, card(), Theme.accent(), alpha);
+			case "popup/background" -> framed(g, x, y, w, h, pick(0xFF262624, Theme.CREAM), Theme.accent(), alpha);
 			// Tooltip sprites have 8 empty pixels on every side. The background brings its own frame.
-			case "tooltip/background" -> framed(g, x + 8, y + 8, w - 16, h - 16, inside(), Theme.ACCENT, alpha);
+			case "tooltip/background" -> framed(g, x + 8, y + 8, w - 16, h - 16, inside(), Theme.accent(), alpha);
 			case "tooltip/frame" -> { }
 			default -> {
 				return false;
@@ -68,9 +68,9 @@ public final class VanillaSkin {
 				g.fill(x, y, x + w, y + h, pick(Theme.INK, 0xFFF5E6DC));
 			}
 			case "textures/gui/header_separator.png", "textures/gui/inworld_header_separator.png" ->
-					g.fill(x, y + h - 1, x + w, y + h, Theme.ACCENT);
+					g.fill(x, y + h - 1, x + w, y + h, Theme.accent());
 			case "textures/gui/footer_separator.png", "textures/gui/inworld_footer_separator.png" ->
-					g.fill(x, y, x + w, y + 1, Theme.ACCENT);
+					g.fill(x, y, x + w, y + 1, Theme.accent());
 			default -> {
 				return false;
 			}
@@ -91,12 +91,12 @@ public final class VanillaSkin {
 	/** The outline or the inside of the selected row in a list. */
 	public static int selection(int vanilla, boolean outline) {
 		if (!active()) return vanilla;
-		return outline ? Theme.ACCENT : card();
+		return outline ? Theme.accent() : card();
 	}
 
 	/** Cream only where the text turns dark along with it. */
 	private static int pick(int dark, int cream) {
-		return Ink.dark() ? Theme.pick(dark, cream) : dark;
+		return Ink.dark() ? Theme.pick(dark, cream) : Theme.tone(dark);
 	}
 
 	private static int card() {
