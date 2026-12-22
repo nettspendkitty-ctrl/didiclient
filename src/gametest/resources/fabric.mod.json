@@ -5,6 +5,7 @@
 	"name": "Didi Client tests",
 	"environment": "client",
 	"entrypoints": {
-		"fabric-client-gametest": ["dev.didiclient.test.GuiTest"]
+		"client": ["dev.didiclient.test.FontTest"],
+		"fabric-client-gametest": ["dev.didiclient.test.FontTest", "dev.didiclient.test.GuiTest"]
 	}
 }

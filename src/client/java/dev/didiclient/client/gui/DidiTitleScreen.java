@@ -114,24 +114,29 @@ public class DidiTitleScreen extends TitleScreen {
 		this.title(g, opened);
 
 		String copyright = "Copyright Mojang AB";
-		Theme.text(g, "Minecraft " + SharedConstants.getCurrentVersion().name(), 4, this.layoutHeight() - 11, Theme.CREAM);
-		Theme.text(g, copyright, this.layoutWidth() - Theme.width(copyright) - 4, this.layoutHeight() - 11, Theme.CREAM);
+		int half = this.layoutWidth() / 2 - 8;
+		int copyrightW = Math.min(Theme.width(copyright), half);
+		Theme.fitted(g, "Minecraft " + SharedConstants.getCurrentVersion().name(), 4, this.layoutHeight() - 11, half, Theme.CREAM);
+		Theme.fitted(g, copyright, this.layoutWidth() - copyrightW - 4, this.layoutHeight() - 11, copyrightW, Theme.CREAM);
 	}
 
 	/** Each letter pops in on its own, then rides a slow wave. */
 	private void title(GuiGraphicsExtractor g, long opened) {
 		String title = "Didi Client";
-		float x = this.layoutWidth() / 2f - Theme.width(title);
+		int plainWidth = title.chars().map(letter -> Theme.width(Character.toString(letter))).sum();
+		// Twice the normal size, or less for a font too wide for the window.
+		float full = Math.min(2, (this.layoutWidth() - 20f) / Math.max(1, plainWidth));
+		float x = (this.layoutWidth() - plainWidth * full) / 2;
 
 		for (int i = 0; i < title.length(); i++) {
 			String letter = title.substring(i, i + 1);
-			float size = 2 * Anim.overshoot(Anim.progress(opened, 250 + i * 35, 350));
+			float size = full * Anim.overshoot(Anim.progress(opened, 250 + i * 35, 350));
 			double wave = Modules.ANIMATIONS.enabled() ? Math.sin(Util.getMillis() / 350.0 + i * 0.6) * 1.5 : 0;
 			int letterWidth = Theme.width(letter);
 
 			if (size > 0.01f) {
 				g.pose().pushMatrix();
-				g.pose().translate(x + letterWidth, this.buddyY() + 57 + (float) wave);
+				g.pose().translate(x + letterWidth * full / 2, this.buddyY() + 57 + (float) wave);
 				g.pose().scale(size);
 				g.pose().translate(-letterWidth / 2f, -4);
 				Theme.text(g, letter, 1, 1, 0x50000000);
@@ -139,7 +144,7 @@ public class DidiTitleScreen extends TitleScreen {
 				g.pose().popMatrix();
 			}
 
-			x += letterWidth * 2;
+			x += letterWidth * full;
 		}
 	}
 

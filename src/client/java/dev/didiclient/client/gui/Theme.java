@@ -4,7 +4,6 @@ import dev.didiclient.client.module.Modules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 
 /** The palette (terracotta, cream, warm charcoal) and the shapes shared by every screen. */
@@ -94,20 +93,45 @@ public final class Theme {
 		}
 	}
 
+	/** Below 1 for a texture pack font that is taller than a line of our layout, to bring it back to normal size. */
+	private static float fontSize() {
+		var bounds = Minecraft.getInstance().font.prepareText("Hg", 0, 0, -1, false, 0).bounds();
+		return bounds == null ? 1 : Math.min(1, 11f / Math.max(1, bounds.height()));
+	}
+
 	public static void text(GuiGraphicsExtractor g, String text, int x, int y, int color) {
-		g.text(Minecraft.getInstance().font, styled(text), x, y, color, false);
+		scaledText(g, text, x, y, 1, color);
 	}
 
-	public static void centered(GuiGraphicsExtractor g, String text, int centerX, int y, int color) {
-		text(g, text, centerX - width(text) / 2, y, color);
+	private static void scaledText(GuiGraphicsExtractor g, String text, int x, int y, float squeeze, int color) {
+		float size = fontSize();
+		float scale = size * squeeze;
+
+		if (scale == 1) {
+			g.text(Minecraft.getInstance().font, text, x, y, color, false);
+			return;
+		}
+
+		g.pose().pushMatrix();
+		// Letters stand on a line 7 below y. Squeezed text moves up a little to stay centred with its neighbours.
+		g.pose().translate(x, y + 7 * (1 - size) + 3.5f * size * (1 - squeeze));
+		g.pose().scale(scale);
+		g.text(Minecraft.getInstance().font, text, 0, 0, color, false);
+		g.pose().popMatrix();
 	}
 
-	private static Component styled(String text) {
-		return Component.literal(text).withStyle(style -> style.withFont(Fonts.current()));
+	/** Text that shrinks if it has to. Fonts from texture packs can be much wider than Minecraft's own. */
+	public static void fitted(GuiGraphicsExtractor g, String text, int x, int y, int maxWidth, int color) {
+		int width = width(text);
+		scaledText(g, text, x, y, width <= maxWidth ? 1 : maxWidth / (float) width, color);
+	}
+
+	public static void centered(GuiGraphicsExtractor g, String text, int centerX, int y, int maxWidth, int color) {
+		fitted(g, text, centerX - Math.min(width(text), maxWidth) / 2, y, maxWidth, color);
 	}
 
 	public static int width(String text) {
-		return Minecraft.getInstance().font.width(styled(text));
+		return (int) Math.ceil(Minecraft.getInstance().font.width(text) * fontSize());
 	}
 
 	/** A switch whose knob is {@code on} (0 to 1) of the way across. */

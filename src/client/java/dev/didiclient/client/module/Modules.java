@@ -9,9 +9,6 @@ public final class Modules {
 	public static final Setting.Slider CLICK_AMOUNT = new Setting.Slider("Buddies per click", 8, 1, 20, 1);
 	/** 2 suits the window; every step is one more real pixel per buddy pixel, which keeps it sharp. */
 	public static final Setting.Slider CURSOR_SIZE = new Setting.Slider("Cursor size", 2, 1, 8, 1);
-	public static final Setting.Choice FONT_STYLE = new Setting.Choice("Style",
-			"Minecraft", "Rounded", "Clean", "Pixel", "Terminal", "Handwritten", "Comic", "Uniform");
-	public static final Setting.Toggle FONT_EVERYWHERE = new Setting.Toggle("Use in the whole game", true);
 	public static final Setting.Slider MENU_SIZE = new Setting.Slider("Menu size", 75, 25, 100, 5);
 
 	public static final Module CLICK_BUDDIES = new Module("click_buddies", "Click buddies",
@@ -24,8 +21,6 @@ public final class Modules {
 			CursorType.DEFAULT.select();
 		}
 	};
-	public static final Module FONT = new Module("font", "Font",
-			"Change how text looks", Category.THEME, true, FONT_STYLE, FONT_EVERYWHERE);
 	public static final Module CREAM_MODE = new Module("cream_mode", "Cream mode",
 			"A light version of the theme", Category.THEME, false);
 	public static final Module ANIMATIONS = new Module("animations", "Animations",
@@ -40,7 +35,7 @@ public final class Modules {
 
 	public static final List<Module> ALL = List.of(
 			new BuddyHud(), CLICK_BUDDIES, BUDDY_CURSOR,
-			FONT, CREAM_MODE, ANIMATIONS, TITLE_SCREEN, THEMED_MENUS, AUTO_SCALE);
+			CREAM_MODE, ANIMATIONS, TITLE_SCREEN, THEMED_MENUS, AUTO_SCALE);
 
 	private Modules() {
 	}

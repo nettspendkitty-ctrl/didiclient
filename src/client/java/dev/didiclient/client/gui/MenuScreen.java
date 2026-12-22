@@ -184,9 +184,10 @@ public class MenuScreen extends Screen {
 		Theme.box(g, 0, 0, SIDEBAR, HEIGHT, 4, Theme.sidebar());
 		this.sidebar(g, mouseX, mouseY);
 
-		Theme.text(g, category.title, this.listX(), 9, Theme.text());
+		Theme.fitted(g, category.title, this.listX(), 9, this.listW() / 2 - 4, Theme.text());
 		String count = modules().stream().filter(Module::enabled).count() + " of " + modules().size() + " on";
-		Theme.text(g, count, this.listX() + this.listW() - Theme.width(count), 9, Theme.muted());
+		int countW = Math.min(Theme.width(count), this.listW() / 2);
+		Theme.fitted(g, count, this.listX() + this.listW() - countW, 9, countW, Theme.muted());
 
 		g.enableScissor(this.listX(), this.listY(), this.listX() + this.listW(), this.listY() + this.listH());
 		int y = this.firstCardY();
@@ -209,7 +210,7 @@ public class MenuScreen extends Screen {
 	private void sidebar(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		float hop = Anim.progress(this.hopped, 0, 400);
 		Buddy.drawWatching(g, this.buddyX(), 12 - Math.round(4 * hop * (1 - hop) * 10), 2, mouseX, mouseY);
-		Theme.centered(g, "Didi Client", SIDEBAR / 2, 40, Theme.text());
+		Theme.centered(g, "Didi Client", SIDEBAR / 2, 40, SIDEBAR - 12, Theme.text());
 
 		// One highlight slides between the categories.
 		int highlight = Math.round(this.selected.to(category.ordinal(), 16) * 18);
@@ -219,13 +220,13 @@ public class MenuScreen extends Screen {
 			int y = this.categoryY(entry.ordinal());
 			float near = 1 - Math.min(1, Math.abs(this.selected.get() - entry.ordinal()));
 			float hover = this.anim(entry).to(Theme.inside(mouseX, mouseY, 6, y, SIDEBAR - 12, 16), 16);
-			Theme.text(g, entry.title, 13 + Math.round(hover * 3), y + 4, Theme.mix(Theme.text(), Theme.INK, near));
+			Theme.fitted(g, entry.title, 13 + Math.round(hover * 3), y + 4, SIDEBAR - 28, Theme.mix(Theme.text(), Theme.INK, near));
 		}
 
 		if (this.minecraft.level != null) {
 			float hover = this.anim("edit").to(Theme.inside(mouseX, mouseY, 6, this.editY(), SIDEBAR - 12, 16), 16);
 			Theme.box(g, 6, this.editY(), SIDEBAR - 12, 16, 3, Theme.mix(Theme.cardHover(), Theme.track(), hover));
-			Theme.centered(g, "Move buddy", SIDEBAR / 2, this.editY() + 4, Theme.text());
+			Theme.centered(g, "Move buddy", SIDEBAR / 2, this.editY() + 4, SIDEBAR - 20, Theme.text());
 		}
 	}
 
@@ -247,8 +248,9 @@ public class MenuScreen extends Screen {
 		// The stripe grows to full height as the module switches on.
 		int stripe = Math.round(3 + on * 7);
 		g.fill(x + 2, y + CARD / 2 - stripe, x + 4, y + CARD / 2 + stripe, Theme.mix(Theme.track(), Theme.ACCENT, on));
-		Theme.text(g, module.name, text, y + 5, Theme.text());
-		Theme.text(g, module.description, text, y + 16, Theme.muted());
+		int textW = w - (module.settings.isEmpty() ? 34 : 48) - 11;
+		Theme.fitted(g, module.name, text, y + 5, textW, Theme.text());
+		Theme.fitted(g, module.description, text, y + 16, textW, Theme.muted());
 		Theme.toggle(g, x + w - 28, y + 8, on);
 
 		if (module.settings.isEmpty()) return;
@@ -265,19 +267,11 @@ public class MenuScreen extends Screen {
 		int rowY = y + CARD;
 
 		for (Setting setting : module.settings) {
-			Theme.text(g, setting.name(), x + 9, rowY + 4, Theme.text());
 
 			switch (setting) {
-				case Setting.Toggle toggle -> Theme.toggle(g, x + w - 28, rowY + 1, this.anim(toggle).to(toggle.value, 16));
-				case Setting.Choice choice -> {
-					int left = this.choiceX();
-					int right = x + w - 9;
-					boolean over = mouseY >= rowY && mouseY < rowY + ROW && mouseX >= left && mouseX < right && this.inList(mouseX, mouseY);
-					boolean back = mouseX < (left + right) / 2;
-					Theme.box(g, left, rowY + 1, right - left, 13, 3, Theme.track());
-					arrow(g, left + 5, rowY + 7, 1, over && back ? Theme.ACCENT : Theme.text());
-					arrow(g, right - 6, rowY + 7, -1, over && !back ? Theme.ACCENT : Theme.text());
-					Theme.centered(g, choice.get(), (left + right) / 2, rowY + 4, Theme.text());
+				case Setting.Toggle toggle -> {
+					Theme.fitted(g, setting.name(), x + 9, rowY + 4, w - 43, Theme.text());
+					Theme.toggle(g, x + w - 28, rowY + 1, this.anim(toggle).to(toggle.value, 16));
 				}
 				case Setting.Slider slider -> {
 					int trackX = this.trackX();
@@ -285,7 +279,9 @@ public class MenuScreen extends Screen {
 					int filled = Math.round(this.anim(slider).to(slider.fraction(), 24) * trackW);
 					int grow = slider == this.dragging ? 1 : 0;
 					String value = String.valueOf(slider.get());
-					Theme.text(g, value, trackX - 8 - Theme.width(value), rowY + 4, Theme.muted());
+					int valueW = Math.min(Theme.width(value), 30);
+					Theme.fitted(g, value, trackX - 8 - valueW, rowY + 4, valueW, Theme.muted());
+					Theme.fitted(g, setting.name(), x + 9, rowY + 4, trackX - 14 - valueW - x - 9, Theme.text());
 					g.fill(trackX, rowY + 7, trackX + trackW, rowY + 9, Theme.track());
 					g.fill(trackX, rowY + 7, trackX + filled, rowY + 9, Theme.ACCENT);
 					Theme.box(g, trackX + filled - 4 - grow, rowY + 4 - grow, 8 + grow * 2, 8 + grow * 2, 2, Theme.ACCENT);
@@ -296,17 +292,6 @@ public class MenuScreen extends Screen {
 		}
 
 		g.disableScissor();
-	}
-
-	/** A small triangle with its tip at x, opening towards {@code direction}. */
-	private static void arrow(GuiGraphicsExtractor g, int x, int y, int direction, int color) {
-		for (int i = 0; i < 3; i++) {
-			g.fill(x + i * direction, y - i, x + i * direction + 1, y + i + 1, color);
-		}
-	}
-
-	private int choiceX() {
-		return this.listX() + this.listW() - 9 - 100;
 	}
 
 	private int trackW() {
@@ -388,9 +373,6 @@ public class MenuScreen extends Screen {
 
 		switch (module.settings.get(index)) {
 			case Setting.Toggle toggle -> toggle.value = !toggle.value;
-			case Setting.Choice choice -> {
-				if (mx >= this.choiceX()) choice.step(mx < this.choiceX() + 50 ? -1 : 1);
-			}
 			case Setting.Slider slider -> {
 				if (mx < this.trackX() - 4) return;
 				this.dragging = slider;

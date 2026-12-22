@@ -58,13 +58,6 @@ public class GuiTest implements FabricClientGameTest {
 
 		this.testVanillaScreens(context);
 
-		for (String style : Modules.FONT_STYLE.options) {
-			context.runOnClient(_ -> Modules.FONT_STYLE.set(style));
-			this.show(context, "font_" + style.toLowerCase(), () -> new OptionsScreen(new DidiTitleScreen(), Minecraft.getInstance().options));
-		}
-
-		context.runOnClient(_ -> Modules.FONT_STYLE.set("Minecraft"));
-
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
 			context.takeScreenshot("hud");
@@ -168,39 +161,12 @@ public class GuiTest implements FabricClientGameTest {
 	private void testMenuInput(ClientGameTestContext context) {
 		this.click(context, 50, 86); // Theme category
 		this.pause(context, 600);
-		this.click(context, 333, 38); // "+" on Font
-		this.pause(context, 600);
-
-		for (String style : Modules.FONT_STYLE.options) {
-			check(Modules.FONT_STYLE.get().equals(style), "font should be " + style);
-			this.pause(context, 200);
-			context.takeScreenshot("font_" + style.toLowerCase());
-			this.click(context, 350, 60); // Next font
-		}
-
-		this.click(context, 280, 60); // Previous, from the first round to the last
-		check(Modules.FONT_STYLE.get().equals("Uniform"), "the left arrow should go back");
-		context.runOnClient(client -> {
-			int uniform = client.font.width("Hello there");
-			Modules.FONT_EVERYWHERE.value = false;
-			check(client.font.width("Hello there") != uniform, "the game's own font should be back");
-			Modules.FONT_EVERYWHERE.value = true;
-			Modules.FONT_STYLE.set("Rounded");
-			Config.save();
-			Modules.FONT_STYLE.set("Minecraft");
-			Config.load();
-			check(Modules.FONT_STYLE.get().equals("Rounded"), "font should survive a save and load");
-			Modules.FONT_STYLE.set("Minecraft");
-		});
-
-		this.click(context, 333, 38);
-		this.pause(context, 600);
-		this.click(context, 333, 198); // "+" on Auto scale, the last card, which scrolls into view
+		this.click(context, 333, 174); // "+" on Auto scale
 		this.pause(context, 1000);
 		context.takeScreenshot("menu_theme");
 
-		// The slider track runs from x = 283 to 363, in the row at the bottom of the list.
-		this.drag(context, 343, 206, 323, 206);
+		// The slider track runs from x = 283 to 363, in the row under the fifth card.
+		this.drag(context, 343, 188, 323, 188);
 		int size = Modules.MENU_SIZE.get();
 		check(size >= 60 && size <= 65, "slider should be near the middle, was " + size);
 		Modules.MENU_SIZE.set(75);

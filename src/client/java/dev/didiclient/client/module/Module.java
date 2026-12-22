@@ -35,7 +35,6 @@ public class Module {
 		for (Setting setting : this.settings) {
 			switch (setting) {
 				case Setting.Toggle toggle -> json.addProperty(toggle.name(), toggle.value);
-				case Setting.Choice choice -> json.addProperty(choice.name(), choice.get());
 				case Setting.Slider slider -> json.addProperty(slider.name(), slider.get());
 			}
 		}
@@ -49,7 +48,6 @@ public class Module {
 
 			switch (setting) {
 				case Setting.Toggle toggle -> toggle.value = json.get(toggle.name()).getAsBoolean();
-				case Setting.Choice choice -> choice.set(json.get(choice.name()).getAsString());
 				case Setting.Slider slider -> slider.set(json.get(slider.name()).getAsInt());
 			}
 		}

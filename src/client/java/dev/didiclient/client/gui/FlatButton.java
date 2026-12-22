@@ -33,7 +33,7 @@ public class FlatButton extends Button {
 			g.fill(x + w / 2 - half, y + this.height - 2, x + w / 2 + half, y + this.height - 1, Theme.ACCENT);
 		}
 
-		Theme.centered(g, this.getMessage().getString(), x + w / 2, y + (this.height - 8) / 2,
+		Theme.centered(g, this.getMessage().getString(), x + w / 2, y + (this.height - 8) / 2, this.width - 8,
 				!this.active ? Theme.muted() : this.primary ? Theme.INK : Theme.text());
 	}
 }

@@ -40,9 +40,9 @@ public class HudEditScreen extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		super.extractRenderState(g, mouseX, mouseY, delta);
 		String hint = "Drag the buddy. Esc to go back.";
-		int w = Theme.width(hint) + 16;
+		int w = Math.min(Theme.width(hint) + 16, this.width - 8);
 		Theme.box(g, (this.width - w) / 2, 8, w, 16, 2, Theme.background());
-		Theme.centered(g, hint, this.width / 2, 12, Theme.text());
+		Theme.centered(g, hint, this.width / 2, 12, w - 12, Theme.text());
 
 		for (HudModule module : modules()) {
 			boolean active = module == this.dragging || this.dragging == null && this.over(module, mouseX, mouseY);
