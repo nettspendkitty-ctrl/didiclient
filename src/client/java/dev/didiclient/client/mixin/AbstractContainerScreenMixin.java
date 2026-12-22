@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Sits a buddy on top of the panel. The creative inventory has tabs there instead. */
+/** Walks a buddy around the panel. The creative inventory has tabs in the way. */
 @Mixin(AbstractContainerScreen.class)
 abstract class AbstractContainerScreenMixin implements ContainerPanel {
 	@Shadow protected int leftPos;
@@ -24,7 +24,7 @@ abstract class AbstractContainerScreenMixin implements ContainerPanel {
 	@Inject(method = "extractContents", at = @At("HEAD"))
 	private void didiclient$buddy(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
 		if ((Object) this instanceof CreativeModeInventoryScreen) return;
-		InventorySkin.buddy(graphics, (Screen) (Object) this, this.leftPos, this.topPos, this.imageWidth, mouseX, mouseY);
+		InventorySkin.buddy(graphics, (Screen) (Object) this, this.leftPos, this.topPos, this.imageWidth, this.imageHeight);
 	}
 
 	@Override

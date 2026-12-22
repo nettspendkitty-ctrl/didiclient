@@ -9,7 +9,7 @@ public final class Modules {
 	public static final Setting.Slider CLICK_AMOUNT = new Setting.Slider("Buddies per click", 8, 1, 20, 1);
 	/** 2 suits the window; every step is one more real pixel per buddy pixel, which keeps it sharp. */
 	public static final Setting.Slider CURSOR_SIZE = new Setting.Slider("Cursor size", 2, 1, 8, 1);
-	public static final Setting.Toggle INVENTORY_BUDDY = new Setting.Toggle("Buddy on top", true);
+	public static final Setting.Toggle INVENTORY_BUDDY = new Setting.Toggle("Buddy on the border", true);
 	public static final Setting.Toggle BUDDY_HEARTS = new Setting.Toggle("Buddies for hearts", true);
 	public static final Setting.Slider MENU_SIZE = new Setting.Slider("Menu size", 75, 25, 100, 5);
 

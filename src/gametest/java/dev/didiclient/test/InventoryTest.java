@@ -69,11 +69,22 @@ public class InventoryTest implements FabricClientGameTest {
 			context.waitTicks(5);
 			check(context.computeOnClient(client -> InventorySkin.skinned(client.gui.screen())), "the inventory should be themed");
 			context.takeScreenshot("inv_survival");
+
+			for (int i = 0; i < 12; i++) {
+				long end = System.currentTimeMillis() + 1300;
+				while (System.currentTimeMillis() < end) context.waitTick();
+				context.takeScreenshot("inv_walk_" + (char) ('a' + i));
+			}
+
 			context.getInput().setCursorPos(427 - 176 + 208 + 20, 240 - 166 + 122 + 18); // Recipe book
 			context.waitTick();
 			context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 			context.waitTicks(10);
 			context.takeScreenshot("inv_recipe_book");
+			// Long enough for the buddy to reach the side the book is on.
+			long beside = System.currentTimeMillis() + 11500;
+			while (System.currentTimeMillis() < beside) context.waitTick();
+			context.takeScreenshot("inv_walk_book");
 			context.runOnClient(_ -> Modules.CREAM_MODE.toggle());
 			context.waitTicks(25);
 			context.takeScreenshot("inv_recipe_book_cream");
@@ -105,6 +116,11 @@ public class InventoryTest implements FabricClientGameTest {
 			menus.put("dispenser", MenuType.GENERIC_3x3);
 			menus.put("shulker", MenuType.SHULKER_BOX);
 			menus.put("crafter", MenuType.CRAFTER_3x3);
+
+			context.runOnClient(client -> MenuScreens.create(MenuType.GENERIC_9x6, client, 99, Component.literal("small")));
+			long until = System.currentTimeMillis() + 3000;
+			while (System.currentTimeMillis() < until) context.waitTick();
+			context.takeScreenshot("inv_walk_small");
 
 			menus.forEach((name, type) -> {
 				context.runOnClient(client -> MenuScreens.create(type, client, 99, Component.literal(name)));

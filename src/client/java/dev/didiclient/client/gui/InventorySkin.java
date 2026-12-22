@@ -37,10 +37,12 @@ public final class InventorySkin {
 	/** The screen that has one of our backgrounds, and so needs our label colour. */
 	private static Screen skinned;
 
+	/** How much of the walk goes into turning at each corner. */
+	private static final int CORNER = 14;
 	private static Screen buddyScreen;
 	private static long buddyOpened;
 	private static long buddyMoved;
-	private static float buddyX;
+	private static float buddyWalked;
 
 	private record Picture(Identifier id, int width, int height) {
 	}
@@ -125,33 +127,59 @@ public final class InventorySkin {
 		return Modules.CREAM_MODE.enabled() ? Theme.INK : 0xFFE3E0D3;
 	}
 
-	/** A friend who climbs onto the panel and follows the mouse along its top edge. */
-	public static void buddy(GuiGraphicsExtractor g, Screen screen, int left, int top, int width, int mouseX, int mouseY) {
-		int height = Buddy.HEIGHT * 2;
-		if (!skinned(screen) || !Modules.INVENTORY_BUDDY.value || top < height) return;
+	/** A friend who climbs onto the panel and then walks laps around its border, feet always on the edge. */
+	public static void buddy(GuiGraphicsExtractor g, Screen screen, int left, int top, int width, int height) {
+		if (!skinned(screen) || !Modules.INVENTORY_BUDDY.value) return;
+		// Smaller where the big one would walk off the screen, such as around a double chest.
+		int room = Math.min(top, g.guiHeight() - top - height);
+		int scale = room >= Buddy.HEIGHT * 2 ? 2 : 1;
 		long now = Util.getMillis();
-		int buddyW = Buddy.WIDTH * 2;
-		float last = left + width - buddyW - 6;
 
 		if (screen != buddyScreen) {
 			buddyScreen = screen;
 			buddyOpened = buddyMoved = now;
-			buddyX = last;
+			buddyWalked = width * 0.75f;
 		}
 
-		float step = Math.min(100, now - buddyMoved) * 0.07f;
+		float climbed = Anim.progress(buddyOpened, 80, 260);
+		boolean walking = Modules.ANIMATIONS.enabled() && climbed == 1;
+		if (walking) buddyWalked += Math.min(100, now - buddyMoved) * 0.045f;
 		buddyMoved = now;
-		float target = Math.clamp(mouseX - buddyW / 2f, left + 6, last);
-		boolean walking = Modules.ANIMATIONS.enabled() && Math.abs(target - buddyX) > 8;
-		if (walking) buddyX += Math.copySign(step, target - buddyX);
-		buddyX = Math.clamp(buddyX, left + 6, last);
 
-		int x = Math.round(buddyX);
-		int y = top - Math.round(height * Anim.easeOut(Anim.progress(buddyOpened, 80, 260)));
-		g.enableScissor(left, top - height - 4, left + width, top);
-		if (walking) Buddy.draw(g, x, y, 2, true);
-		else Buddy.drawWatching(g, x, y, 2, mouseX, mouseY);
-		g.disableScissor();
+		// Clockwise from the top left. At each corner he turns on the spot, which counts as a bit more path.
+		float at = buddyWalked % ((width + height + CORNER * 2) * 2);
+		int side = 0;
+
+		while (at >= (side % 2 == 0 ? width : height) + CORNER) {
+			at -= (side % 2 == 0 ? width : height) + CORNER;
+			side++;
+		}
+
+		int length = side % 2 == 0 ? width : height;
+		float along = Math.min(at, length);
+		float turn = Math.max(0, at - length) / CORNER;
+		float x = switch (side) {
+			case 0 -> left + along;
+			case 1 -> left + width;
+			case 2 -> left + width - along;
+			default -> left;
+		};
+		float y = switch (side) {
+			case 0 -> top;
+			case 1 -> top + along;
+			case 2 -> top + height;
+			default -> top + height - along;
+		};
+
+		boolean climbing = climbed < 1;
+		if (climbing) g.enableScissor(left, 0, left + width, top);
+		g.pose().pushMatrix();
+		g.pose().translate(x, y);
+		g.pose().rotate((side + turn) * (float) (Math.PI / 2));
+		int sunk = Math.round(Buddy.HEIGHT * scale * (1 - Anim.easeOut(climbed)));
+		Buddy.draw(g, -Buddy.WIDTH * scale / 2, -Buddy.HEIGHT * scale + sunk, scale, walking);
+		g.pose().popMatrix();
+		if (climbing) g.disableScissor();
 	}
 
 	/** Our version of a vanilla picture, made the first time it is needed. Null if there is none. */
