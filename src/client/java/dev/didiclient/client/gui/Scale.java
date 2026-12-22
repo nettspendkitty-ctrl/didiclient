@@ -46,6 +46,6 @@ public final class Scale {
 
 	/** The scale for free-floating things such as the click buddies. */
 	public static float unit() {
-		return fit(MenuScreen.WIDTH, MenuScreen.HEIGHT, 0);
+		return fit(MenuScreen.MIN_WIDTH, MenuScreen.MIN_HEIGHT, 0);
 	}
 }

@@ -9,7 +9,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** The settings of a module, for both menus. Stacked rows have their control under the name, to fit a narrow panel. */
 final class SettingRows {
-	private static final int ROW = 16;
+	private static final int ROW = 18;
+	private static final int STACKED_ROW = 16;
 	private static final int SWATCH = 11;
 
 	private final boolean stacked;
@@ -28,7 +29,7 @@ final class SettingRows {
 		this.inset = stacked ? 7 : 9;
 		// The next module starts one further down, so this puts a switch right in the middle.
 		this.top = stacked ? 3 : 0;
-		this.padding = stacked ? 5 : 4;
+		this.padding = stacked ? 5 : 6;
 	}
 
 	private static List<Setting> visible(Module module) {
@@ -38,7 +39,7 @@ final class SettingRows {
 	private int height(Setting setting) {
 		if (!this.stacked) return ROW;
 		return switch (setting) {
-			case Setting.Toggle _ -> ROW;
+			case Setting.Toggle _ -> STACKED_ROW;
 			case Setting.Slider _ -> 22;
 			case Setting.Swatches _ -> 28;
 		};

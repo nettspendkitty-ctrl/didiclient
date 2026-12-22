@@ -138,13 +138,13 @@ public class GuiTest implements FabricClientGameTest {
 		check(context.computeOnClient(client -> client.gui.screen() instanceof MenuScreen), "title button missed in " + name);
 
 		this.pause(context, 500);
-		this.click(context, 50, 86); // Buddy category
+		this.click(context, 50, 98); // Buddy category
 		this.pause(context, 500);
 		Module burst = module("click_buddies");
 		boolean before = burst.enabled();
-		this.click(context, 366, 78);
+		this.click(context, -33, 91);
 		check(burst.enabled() != before, "menu click missed in " + name);
-		this.click(context, 366, 78);
+		this.click(context, -33, 91);
 		context.getInput().setCursorPos(0, 0);
 		context.takeScreenshot("menu_" + name);
 	}
@@ -178,33 +178,33 @@ public class GuiTest implements FabricClientGameTest {
 	}
 
 	private void testMenuInput(ClientGameTestContext context) {
-		this.click(context, 50, 122); // Theme category
+		this.click(context, 50, 142); // Theme category
 		this.pause(context, 600);
-		this.click(context, 200, 102); // Sizes
+		this.click(context, 200, 133); // Sizes
 		this.pause(context, 1000);
 		context.takeScreenshot("menu_theme");
 
-		// The slider track runs from x = 283 to 363, in the row under the third card.
-		this.drag(context, 283, 140, 323, 140);
+		// The slider track runs from 105 to 25 before the right edge, in the row under the third card.
+		this.drag(context, -105, 176, -65, 176);
 		check(Modules.MENU_SIZE.get() == 1, "slider should be in the middle, was " + Modules.MENU_SIZE.get());
 		Modules.MENU_SIZE.set(0);
 
-		this.click(context, 50, 86); // Buddy category
+		this.click(context, 50, 98); // Buddy category
 		this.pause(context, 600);
-		this.click(context, 333, 70); // "+" on Click buddies
+		this.click(context, -55, 91); // "+" on Click buddies
 		this.pause(context, 600);
-		this.drag(context, 320, 108, 363, 108);
+		this.drag(context, -68, 134, -25, 134);
 		check(Modules.CLICK_SIZE.get() == 8, "buddy size slider should reach the end, was " + Modules.CLICK_SIZE.get());
 		this.pause(context, 200);
 		context.takeScreenshot("burst_setting");
 		Modules.CLICK_SIZE.set(2);
-		this.click(context, 333, 70);
+		this.click(context, -55, 91);
 		this.pause(context, 600);
-		this.click(context, 333, 102); // "+" on Buddy cursor
+		this.click(context, -55, 133); // "+" on Buddy cursor
 		this.pause(context, 600);
 
-		for (int x : new int[] {283, 306, 363}) {
-			this.drag(context, 320, 124, x, 124);
+		for (int x : new int[] {-105, -82, -25}) {
+			this.drag(context, -68, 158, x, 158);
 			this.pause(context, 1200);
 			context.takeScreenshot("cursor_size_" + Modules.CURSOR_SIZE.get());
 		}
@@ -240,7 +240,11 @@ public class GuiTest implements FabricClientGameTest {
 		return context.computeOnClient(client -> {
 			var window = client.getWindow();
 			float scale = Scale.fit(390, 236, Modules.MENU_SIZE.get()) * window.getGuiScale();
-			return new int[] {Math.round(window.getWidth() / 2f + (x - 190) * scale), Math.round(window.getHeight() / 2f + (y - 113) * scale)};
+			int width = MenuScreen.widthIn(window.getWidth() / scale);
+			int height = MenuScreen.heightIn(window.getHeight() / scale);
+			// Negative numbers count from the right.
+			float left = x < 0 ? x + width / 2f : x - width / 2f;
+			return new int[] {Math.round(window.getWidth() / 2f + left * scale), Math.round(window.getHeight() / 2f + (y - height / 2f) * scale)};
 		});
 	}
 

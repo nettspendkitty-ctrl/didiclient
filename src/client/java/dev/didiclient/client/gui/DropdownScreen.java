@@ -22,15 +22,18 @@ import net.minecraft.util.Util;
 public class DropdownScreen extends Screen {
 	private static final int WIDTH = 120;
 	private static final int HEADER = 18;
-	private static final int ROW = 17;
+	private static final int BOX = 16;
+	private static final int ROW = BOX + 4;
+	private static final int MAX_GAP = 24;
 	private static final int TOP = 16;
 	private static final int BAR_W = 376;
 	private static final int BAR_H = 20;
 	private static final int BUTTON = 76;
 
-	/** Where a panel was left. Across it is measured from the middle of the window. */
+	/** Where a panel was dragged to, measured from the middle of the window across. Until then it finds its own place. */
 	private static final class Panel {
 		final Category category;
+		boolean placed;
 		int x;
 		int y;
 		boolean open = true;
@@ -38,10 +41,6 @@ public class DropdownScreen extends Screen {
 
 		Panel(Category category) {
 			this.category = category;
-			// Three next to each other, with the dashboard on top of the first.
-			int column = Math.max(0, category.ordinal() - 1);
-			this.x = Math.round((column - 1.5f) * (WIDTH + 8)) + 4;
-			this.y = category == Category.BUDDY ? TOP + HEADER + Dashboard.SMALL_HEIGHT + 3 + 11 : TOP;
 		}
 
 		List<Module> modules() {
@@ -72,23 +71,33 @@ public class DropdownScreen extends Screen {
 	public static void write(JsonObject json) {
 		for (Panel panel : PANELS) {
 			JsonObject saved = new JsonObject();
-			saved.addProperty("x", panel.x);
-			saved.addProperty("y", panel.y);
+			if (panel.placed) {
+				saved.addProperty("left", panel.x);
+				saved.addProperty("top", panel.y);
+			}
+
 			saved.addProperty("open", panel.open);
 			json.add(panel.category.name(), saved);
 		}
 	}
 
 	public static void read(JsonObject json) {
-		// Saved before there was a dashboard, which would now lie on top of the others.
-		if (!json.has(Category.DASHBOARD.name())) return;
-
 		for (Panel panel : PANELS) {
 			if (!(json.get(panel.category.name()) instanceof JsonObject saved)) continue;
-			panel.x = saved.get("x").getAsInt();
-			panel.y = saved.get("y").getAsInt();
+			panel.placed = saved.has("left") && saved.has("top");
+
+			if (panel.placed) {
+				panel.x = saved.get("left").getAsInt();
+				panel.y = saved.get("top").getAsInt();
+			}
+
 			panel.open = saved.get("open").getAsBoolean();
 		}
+	}
+
+	/** The dashboard and the buddy share the first column. */
+	private static int startY(Category category) {
+		return category == Category.BUDDY ? TOP + HEADER + Dashboard.SMALL_HEIGHT + 3 + 12 : TOP;
 	}
 
 	private float scale() {
@@ -109,12 +118,20 @@ public class DropdownScreen extends Screen {
 		return this.anims.computeIfAbsent(key, _ -> new Anim(0));
 	}
 
+	/** Three columns next to each other, with as much air in between as there is room for. */
+	private int offset(Panel panel) {
+		if (panel.placed) return panel.x;
+		int gap = Math.clamp((this.layoutW() - WIDTH * 3 - 16) / 2, 4, MAX_GAP);
+		int column = Math.max(0, panel.category.ordinal() - 1);
+		return (column - 1) * (WIDTH + gap) - WIDTH / 2;
+	}
+
 	private int left(Panel panel) {
-		return Math.clamp(this.layoutW() / 2 + panel.x, 2, Math.max(2, this.layoutW() - WIDTH - 2));
+		return Math.clamp(this.layoutW() / 2 + this.offset(panel), 2, Math.max(2, this.layoutW() - WIDTH - 2));
 	}
 
 	private int top(Panel panel) {
-		return Math.clamp(panel.y, 12, Math.max(12, this.barY() - HEADER - ROW * 2));
+		return Math.clamp(panel.placed ? panel.y : startY(panel.category), 12, Math.max(12, this.barY() - HEADER - ROW * 2));
 	}
 
 	private int barX() {
@@ -229,7 +246,7 @@ public class DropdownScreen extends Screen {
 		}
 
 		for (Module module : panel.modules()) {
-			this.row(g, module, x, rowY, inside && Theme.inside(mouseX, mouseY, x, rowY, WIDTH, ROW));
+			this.row(g, module, x, rowY, inside && Theme.inside(mouseX, mouseY, x, rowY, WIDTH, BOX));
 			rowY += ROW + this.settingsHeight(module);
 		}
 
@@ -248,15 +265,15 @@ public class DropdownScreen extends Screen {
 		int off = Theme.mix(Theme.card(), Theme.cardHover(), hover);
 		int lit = Theme.mix(Theme.accent(), Theme.accentLight(), hover);
 		int settings = this.settingsHeight(module);
-		if (settings > 0) Theme.box(g, x + 3, y, WIDTH - 6, ROW - 1 + settings, 2, Theme.sidebar());
-		Theme.box(g, x + 3, y, WIDTH - 6, ROW - 1, 2, Theme.mix(off, lit, on));
+		if (settings > 0) Theme.box(g, x + 3, y, WIDTH - 6, BOX + settings, 2, Theme.sidebar());
+		Theme.box(g, x + 3, y, WIDTH - 6, BOX, 2, Theme.mix(off, lit, on));
 		int text = Theme.mix(Theme.text(), Theme.INK, on);
 		Theme.fitted(g, module.name, x + 9 + Math.round(hover * 2), y + 4, WIDTH - 34, text);
 		if (module.settings.isEmpty()) return;
 		arrow(g, x + WIDTH - 12, y + 8, Math.clamp(settings / (float) this.rows.height(module), 0f, 1f), text);
 		if (settings == 0) return;
-		g.enableScissor(x, y + ROW - 1, x + WIDTH, y + ROW - 1 + settings);
-		this.rows.draw(g, module, x + 3, y + ROW - 1, WIDTH - 6);
+		g.enableScissor(x, y + BOX, x + WIDTH, y + BOX + settings);
+		this.rows.draw(g, module, x + 3, y + BOX, WIDTH - 6);
 		g.disableScissor();
 	}
 
@@ -356,8 +373,8 @@ public class DropdownScreen extends Screen {
 		Theme.clickSound();
 		double below = my - this.rowY(panel, module);
 
-		if (below >= ROW - 1) {
-			this.rows.click(module, mx, below - ROW + 1, this.left(panel) + 3, WIDTH - 6);
+		if (below >= BOX) {
+			this.rows.click(module, mx, below - BOX, this.left(panel) + 3, WIDTH - 6);
 			return true;
 		}
 
@@ -389,6 +406,7 @@ public class DropdownScreen extends Screen {
 		// A shaky click should still fold the panel.
 		if (!this.moved && Math.abs(x - this.left(this.held)) + Math.abs(y - this.top(this.held)) < 3) return true;
 		this.moved = true;
+		this.held.placed = true;
 		this.held.x = x - this.layoutW() / 2;
 		this.held.y = y;
 		// Not further than it is drawn, or it would stick to the edge on the way back.

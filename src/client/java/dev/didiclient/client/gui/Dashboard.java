@@ -9,12 +9,12 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** What you are earning on SkyBlock: a full page in the normal menu, and a small panel in the dropdown one. */
 final class Dashboard {
-	private static final int TILE_H = 40;
-	private static final int GAP = 4;
-	private static final int STATUS_H = 30;
+	private static final int TILE_H = 42;
+	private static final int GAP = 12;
+	private static final int STATUS_H = 32;
 	private static final int BUTTON_W = 44;
 	private static final int BAR = 8;
-	private static final int LINE = 13;
+	private static final int LINE = 14;
 	static final int SMALL_HEIGHT = 5 + LINE * 4 + 15;
 
 	/** Whether the graph shows experience instead of coins. */
@@ -43,23 +43,33 @@ final class Dashboard {
 	void draw(GuiGraphicsExtractor g, int x, int y, int w, int h, int mouseX, int mouseY) {
 		Session session = SkyBlock.session();
 		int tile = (w - GAP * 2) / 3;
-		int second = y + TILE_H + GAP;
 		this.tile(g, "Coins/h", this.rolling("Coins/h", session.coinsPerHour()), x, y, tile, mouseX, mouseY, !graphXp);
 		this.tile(g, "XP/h", this.rolling("XP/h", session.xpPerHour()), x + tile + GAP, y, tile, mouseX, mouseY, graphXp);
 		this.tile(g, "Session", SkyBlock.time(session.active()), x + (tile + GAP) * 2, y, tile, -1, -1, false);
-		this.tile(g, "Purse", this.rolling("Purse", SkyBlock.purse()), x, second, tile, -1, -1, false);
-		this.tile(g, "Coins earned", this.rolling("Coins earned", session.coins()), x + tile + GAP, second, tile, -1, -1, false);
-		this.tile(g, "XP gained", this.rolling("XP gained", session.xp()), x + (tile + GAP) * 2, second, tile, -1, -1, false);
 
-		int graphY = second + TILE_H + GAP;
+		// These stand right on the background, so not everything is a box.
+		int gap = GAP + Math.min(6, Math.max(0, h - 180) / 8);
+		int totalsY = y + TILE_H + gap;
+		this.total(g, "Purse", SkyBlock.purse(), x, totalsY, tile);
+		this.total(g, "Earned", session.coins(), x + tile + GAP, totalsY, tile);
+		this.total(g, "XP", session.xp(), x + (tile + GAP) * 2, totalsY, tile);
+
+		int graphY = totalsY + 8 + gap;
 		int statusY = y + h - STATUS_H;
-		this.graph(g, session, x, graphY, w, statusY - GAP - graphY);
+		this.graph(g, session, x, graphY, w, statusY - gap - graphY);
 
 		Theme.box(g, x, statusY, w, STATUS_H, 3, Theme.card());
 		int textW = w - BUTTON_W - 24;
-		Theme.fitted(g, SkyBlock.skillLine(), x + 8, statusY + 6, textW, Theme.text());
-		Theme.fitted(g, SkyBlock.place(), x + 8, statusY + 17, textW, Theme.muted());
-		this.button(g, x + w - BUTTON_W - 8, statusY + 7, BUTTON_W, 16, mouseX, mouseY);
+		Theme.fitted(g, SkyBlock.skillLine(), x + 8, statusY + 7, textW, Theme.text());
+		Theme.fitted(g, SkyBlock.place(), x + 8, statusY + 18, textW, Theme.muted());
+		this.button(g, x + w - BUTTON_W - 8, statusY + 8, BUTTON_W, 16, mouseX, mouseY);
+	}
+
+	private void total(GuiGraphicsExtractor g, String label, double amount, int x, int y, int w) {
+		String value = this.rolling(label, amount);
+		int valueW = Math.min(Theme.width(value), w / 2);
+		Theme.fitted(g, label, x + 8, y, w - valueW - 20, Theme.muted());
+		Theme.fitted(g, value, x + w - 8 - valueW, y, valueW, Theme.text());
 	}
 
 	private void tile(GuiGraphicsExtractor g, String label, String value, int x, int y, int w, int mouseX, int mouseY, boolean picked) {
@@ -67,9 +77,9 @@ final class Dashboard {
 		float on = this.anim("on " + label).to(picked, 16);
 		Theme.box(g, x, y, w, TILE_H, 3, Theme.mix(Theme.card(), Theme.cardHover(), hover));
 		if (on > 0) g.fill(x + w / 2 - Math.round((w / 2f - 8) * on), y + TILE_H - 2, x + w / 2 + Math.round((w / 2f - 8) * on), y + TILE_H - 1, Theme.accent());
-		Theme.fitted(g, label, x + 8, y + 6, w - 16, Theme.muted());
+		Theme.fitted(g, label, x + 8, y + 7, w - 16, Theme.muted());
 		g.pose().pushMatrix();
-		g.pose().translate(x + 8, y + 18);
+		g.pose().translate(x + 8, y + 20);
 		g.pose().scale(2);
 		Theme.fitted(g, value, 0, 0, (w - 14) / 2, picked ? Theme.accent() : Theme.text());
 		g.pose().popMatrix();
@@ -84,9 +94,9 @@ final class Dashboard {
 		String title = (graphXp ? "XP/h" : "Coins/h") + ", last " + count * Session.BAR_MILLIS / 60_000 + " minutes";
 		String top = most == 0 ? "" : "Best " + number(most);
 		int topW = Math.min(Theme.width(top), w / 3);
-		Theme.fitted(g, title, x + 8, y + 6, w - topW - 24, Theme.muted());
-		Theme.fitted(g, top, x + w - 8 - topW, y + 6, topW, Theme.muted());
-		int ground = y + h - 6;
+		Theme.fitted(g, title, x + 8, y + 8, w - topW - 24, Theme.muted());
+		Theme.fitted(g, top, x + w - 8 - topW, y + 8, topW, Theme.muted());
+		int ground = y + h - 8;
 		g.fill(x + 8, ground, x + 8 + count * BAR, ground + 1, Theme.track());
 
 		if (most == 0) {
@@ -95,7 +105,7 @@ final class Dashboard {
 			return;
 		}
 
-		int room = ground - y - 18 - Buddy.HEIGHT;
+		int room = ground - y - 20 - Buddy.HEIGHT;
 		int height = 0;
 
 		for (int i = 0; i < rates.length; i++) {
@@ -123,7 +133,7 @@ final class Dashboard {
 		if (Theme.inside(mx, my, x, y, tile * 2 + GAP, TILE_H)) {
 			graphXp = mx >= x + tile + GAP / 2;
 			Theme.clickSound();
-		} else if (Theme.inside(mx, my, x + w - BUTTON_W - 8, y + h - STATUS_H + 7, BUTTON_W, 16)) {
+		} else if (Theme.inside(mx, my, x + w - BUTTON_W - 8, y + h - STATUS_H + 8, BUTTON_W, 16)) {
 			SkyBlock.reset();
 			Theme.clickSound();
 		}

@@ -101,7 +101,7 @@ public class DashboardTest implements FabricClientGameTest {
 			context.setScreen(() -> MenuScreen.open(null));
 			this.pause(context, 1500);
 			context.takeScreenshot("dash_coins");
-			this.click(context, 213 - 190 + 230, 120 - 113 + 44); // XP/h
+			this.click(context, 5 + 258, 5 + 52); // XP/h
 			this.pause(context, 1500);
 			context.takeScreenshot("dash_xp");
 			context.runOnClient(_ -> Modules.CREAM_MODE.toggle());
@@ -125,7 +125,7 @@ public class DashboardTest implements FabricClientGameTest {
 			context.runOnClient(_ -> SkyBlock.skip(25_000));
 			context.waitTicks(11);
 			check(SkyBlock.session().active() == active, "the clock should stand still");
-			this.click(context, 80, 100); // Reset, in the panel
+			this.click(context, 80, 103); // Reset, in the panel
 			check(SkyBlock.session().coins() == 0 && SkyBlock.session().active() == 0, "reset should start over");
 			context.runOnClient(_ -> Modules.DROPDOWN.toggle());
 			context.waitTicks(3);

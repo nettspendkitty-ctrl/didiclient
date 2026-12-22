@@ -54,9 +54,9 @@ public class ThemeTest implements FabricClientGameTest {
 				Modules.THEME.set(Modules.THEME.options.getLast());
 			});
 			context.waitTicks(3);
-			this.click(context, 213 - 190 + 50, 120 - 113 + 122); // Theme
+			this.click(context, 5 + 50, 5 + 142); // Theme
 			this.pause(context, 600);
-			this.click(context, 213 + 10, 120 - 113 + 38); // Color theme
+			this.click(context, 5 + 200, 5 + 49); // Color theme
 			this.pause(context, 700);
 			context.takeScreenshot("theme_normal_colors");
 			context.runOnClient(_ -> {
@@ -119,18 +119,18 @@ public class ThemeTest implements FabricClientGameTest {
 		context.waitTicks(2);
 		context.takeScreenshot("text_still");
 		context.runOnClient(_ -> Modules.ANIMATED_TEXT.toggle());
-		// At 854x480 the menus are drawn at two pixels per unit, so the layout is 427x240.
-		this.click(context, 213 - 190 + 46, 120 - 113 + 210);
+		// At 854x480 the menus are drawn at two pixels per unit, so the layout is 427x240 and the menu starts at 5, 5.
+		this.click(context, 5 + 46, 5 + 208);
 		context.waitTicks(3);
 		check(context.computeOnClient(client -> client.gui.screen() instanceof DropdownScreen), "the button should open the dropdown menu");
 		this.pause(context, 900);
 		context.takeScreenshot("theme_dropdown");
 
-		// Panels start at x = 25, 153 and 281, with rows of 17 from y = 36. Buddy is under the dashboard, from y = 141.
+		// Panels start at x = 9, 153 and 297, with rows of 20 from y = 36. Buddy is under the dashboard, from y = 145.
 		boolean burst = Modules.CLICK_BUDDIES.enabled();
-		this.click(context, 60, 141 + 17 + 8);
+		this.click(context, 60, 145 + 20 + 8);
 		check(Modules.CLICK_BUDDIES.enabled() != burst, "a click should switch a module");
-		this.click(context, 60, 141 + 17 + 8);
+		this.click(context, 60, 145 + 20 + 8);
 
 		this.click(context, 261, 44); // The arrow on Inventory
 		context.getInput().setCursorPos(0, 0);
@@ -148,7 +148,7 @@ public class ThemeTest implements FabricClientGameTest {
 
 		for (int i = 0; i < 8; i++) {
 			int wanted = i;
-			this.click(context, 281 + 3 + 7 + i * 11 + 5, 36 + 16 + 20);
+			this.click(context, 297 + 3 + 7 + i * 11 + 5, 36 + 16 + 20);
 			check(context.computeOnClient(_ -> Modules.THEME.get() == Modules.THEME.options.get(wanted)), "swatch " + i + " missed");
 			this.pause(context, 500);
 			context.takeScreenshot("theme_dropdown_" + Modules.THEME.get().name().toLowerCase());
@@ -157,7 +157,7 @@ public class ThemeTest implements FabricClientGameTest {
 		// The colour slider of the custom theme, 100 units long.
 		int before = context.computeOnClient(_ -> Theme.accent());
 		int sliderY = 36 + 16 + 28 + 18;
-		this.drag(context, 300, sliderY, 370, sliderY);
+		this.drag(context, 316, sliderY, 386, sliderY);
 		context.waitTicks(2);
 		check(context.computeOnClient(_ -> Theme.accent()) != before, "the slider should change the colour");
 		context.takeScreenshot("theme_dropdown_custom_moved");
