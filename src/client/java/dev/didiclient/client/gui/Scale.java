@@ -24,6 +24,12 @@ public final class Scale {
 		return Math.clamp(wanted, 1, (int) largest) / guiScale;
 	}
 
+	/** The nearest whole real pixel, for things that should glide without going blurry. */
+	static float snap(float position) {
+		float guiScale = Minecraft.getInstance().getWindow().getGuiScale();
+		return Math.round(position * guiScale) / guiScale;
+	}
+
 	/** The scale for free-floating things such as the click buddies. */
 	public static float unit() {
 		return fit(MenuScreen.WIDTH, MenuScreen.HEIGHT, 75);

@@ -137,6 +137,15 @@ public class InventoryTest implements FabricClientGameTest {
 				context.takeScreenshot("inv_box_" + name);
 			});
 
+			context.runOnClient(_ -> Modules.CREAM_MODE.toggle());
+			context.runOnClient(client -> MenuScreens.create(MenuType.CRAFTING, client, 99, Component.literal("Cream")));
+			long faded = System.currentTimeMillis() + 1500;
+			while (System.currentTimeMillis() < faded) context.waitTick();
+			context.takeScreenshot("inv_box_cream");
+			context.runOnClient(_ -> Modules.CREAM_MODE.toggle());
+			faded = System.currentTimeMillis() + 1500;
+			while (System.currentTimeMillis() < faded) context.waitTick();
+
 			context.runOnClient(client -> client.gui.setScreen(null));
 			world.getServer().runCommand("gamemode creative @a");
 			context.waitTicks(10);

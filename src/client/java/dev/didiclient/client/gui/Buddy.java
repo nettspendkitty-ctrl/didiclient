@@ -20,6 +20,10 @@ public final class Buddy {
 	static final String LEGS = "....#.#....#.#....";
 	private static final String LEGS_STEP = "...#.#......#.#...";
 
+	/** Standing, dipping down and stepping. */
+	private static Art.Sprite[] bodies;
+	private static Art.Sprite small;
+
 	private Buddy() {
 	}
 
@@ -43,11 +47,8 @@ public final class Buddy {
 		// The body dips while the feet stay on the ground.
 		int bob = !walking && time / 600 % 2 == 0 ? scale : 0;
 
-		for (int row = 0; row < BODY.length; row++) {
-			row(g, BODY[row], x, y + row * 2 * scale + bob, scale, 2 * scale, color);
-		}
-
-		row(g, step ? LEGS_STEP : LEGS, x, y + 8 * scale + bob, scale, 2 * scale - bob, color);
+		if (bodies == null) bodies = new Art.Sprite[] {body(LEGS, 0), body(LEGS, 1), body(LEGS_STEP, 0)};
+		bodies[bob > 0 ? 1 : step ? 2 : 0].drawScaled(g, x, y, scale, color);
 
 		if (!blink) {
 			int eyeY = y + 2 * scale + bob + lookY;
@@ -58,24 +59,30 @@ public final class Buddy {
 
 	/** A small still buddy centred on the current origin, for spinning and scaling with the pose. */
 	static void drawCentered(GuiGraphicsExtractor g, int color) {
-		int x = -WIDTH / 2;
-		int y = -HEIGHT / 2;
-		g.fill(x + 3, y, x + 15, y + 8, color);
-		g.fill(x + 1, y + 4, x + 3, y + 6, color);
-		g.fill(x + 15, y + 4, x + 17, y + 6, color);
-		row(g, LEGS, x, y + 8, 1, 2, color);
-		g.fill(x + LEFT_EYE, y + 2, x + LEFT_EYE + 1, y + 4, Theme.INK);
-		g.fill(x + RIGHT_EYE, y + 2, x + RIGHT_EYE + 1, y + 4, Theme.INK);
+		if (small == null) small = body(LEGS, 0, Theme.INK);
+
+		small.draw(g, -WIDTH / 2, -HEIGHT / 2, color);
 	}
 
-	private static void row(GuiGraphicsExtractor g, String cells, int x, int y, int scale, int height, int color) {
-		int start = 0;
+	private static Art.Sprite body(String legs, int bob) {
+		return body(legs, bob, 0);
+	}
 
-		// Merge runs of the same cell so a row is only a few rectangles.
-		for (int i = 1; i <= cells.length(); i++) {
-			if (i < cells.length() && cells.charAt(i) == cells.charAt(start)) continue;
-			if (cells.charAt(start) == '#') g.fill(x + start * scale, y, x + i * scale, y + height, color);
-			start = i;
-		}
+	/** White, so it can be tinted. With 0 for the eyes they are left out, to be drawn wherever they look. */
+	private static Art.Sprite body(String legs, int bob, int eyes) {
+		return Art.sprite(WIDTH, HEIGHT, canvas -> {
+			for (int y = bob; y < HEIGHT; y++) {
+				int row = (y - bob) / 2;
+				String cells = row < BODY.length ? BODY[row] : legs;
+
+				for (int x = 0; x < WIDTH; x++) {
+					if (cells.charAt(x) == '#') canvas.set(x, y, -1);
+				}
+			}
+
+			if (eyes == 0) return;
+			canvas.fill(LEFT_EYE, 2, LEFT_EYE + 1, 4, eyes);
+			canvas.fill(RIGHT_EYE, 2, RIGHT_EYE + 1, 4, eyes);
+		});
 	}
 }

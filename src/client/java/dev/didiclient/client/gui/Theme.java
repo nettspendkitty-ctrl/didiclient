@@ -16,6 +16,8 @@ public final class Theme {
 	/** How far each corner row is cut in, by corner radius. */
 	private static final int[][] CORNERS = {{}, {1}, {2, 1}, {3, 1, 1}, {4, 2, 1, 1}};
 	private static final Anim CREAM_MODE = new Anim(0);
+	/** Measured once per frame, or 0 when that still has to happen. */
+	private static float fontSize;
 
 	private Theme() {
 	}
@@ -28,10 +30,6 @@ public final class Theme {
 	/** From 0 (dark) to 1 (cream). */
 	public static float creamAmount() {
 		return CREAM_MODE.to(Modules.CREAM_MODE.enabled(), 8);
-	}
-
-	static float pickAmount(float dark, float light) {
-		return dark + (light - dark) * creamAmount();
 	}
 
 	public static int background() {
@@ -78,6 +76,11 @@ public final class Theme {
 		return result;
 	}
 
+	/** How far a row this far from the top or bottom is cut in. */
+	static int inset(int row, int radius) {
+		return row < CORNERS[radius].length ? CORNERS[radius][row] : 0;
+	}
+
 	/** A filled box with pixel-rounded corners, radius 0 to 4. */
 	public static void box(GuiGraphicsExtractor g, int x, int y, int w, int h, int radius, int color) {
 		int[] insets = CORNERS[radius];
@@ -99,6 +102,16 @@ public final class Theme {
 
 	/** Below 1 for a texture pack font that is taller than a line of our layout, to bring it back to normal size. */
 	private static float fontSize() {
+		if (fontSize == 0) fontSize = measureFont();
+		return fontSize;
+	}
+
+	/** The font may have changed since the last frame, such as after picking a texture pack. */
+	public static void newFrame() {
+		fontSize = 0;
+	}
+
+	private static float measureFont() {
 		var bounds = Minecraft.getInstance().font.prepareText("Hg", 0, 0, -1, false, 0).bounds();
 		return bounds == null ? 1 : Math.min(1, 11f / Math.max(1, bounds.height()));
 	}

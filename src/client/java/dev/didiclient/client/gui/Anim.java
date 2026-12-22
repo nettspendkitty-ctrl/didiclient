@@ -14,8 +14,8 @@ public final class Anim {
 
 	/** Moves towards the target and returns the new value. Higher speeds arrive sooner. */
 	public float to(float target, float speed) {
-		long now = Util.getMillis();
-		float seconds = Math.min(0.1f, (now - this.last) / 1000f);
+		long now = Util.getNanos();
+		float seconds = Math.min(0.1f, (now - this.last) / 1e9f);
 		this.last = now;
 		this.value += (target - this.value) * (1 - (float) Math.exp(-seconds * speed));
 

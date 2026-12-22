@@ -28,7 +28,7 @@ public final class TitleBackdrop {
 	}
 
 	private static void drawScaled(GuiGraphicsExtractor g, int width, int height, float cream) {
-				g.fillGradient(0, 0, width, height, Theme.mix(0xFF1F1E1D, 0xFFFAF9F5, cream), Theme.mix(0xFF5A3426, 0xFFF2D5C4, cream));
+		g.fillGradient(0, 0, width, height, Theme.mix(0xFF1F1E1D, 0xFFFAF9F5, cream), Theme.mix(0xFF5A3426, 0xFFF2D5C4, cream));
 		long time = Modules.ANIMATIONS.enabled() ? Util.getMillis() : 0;
 
 		for (int i = 0; i < 60; i++) {
@@ -52,8 +52,14 @@ public final class TitleBackdrop {
 	}
 
 	private static void hills(GuiGraphicsExtractor g, int width, int height, int base, double frequency, int color) {
-		for (int x = 0; x < width; x += 8) {
-			g.fill(x, height - hill(x, base, frequency), x + 8, height, color);
+		int start = 0;
+
+		// Steps of the same height are one rectangle.
+		for (int x = 8; start < width; x += 8) {
+			int hill = hill(start, base, frequency);
+			if (x < width && hill(x, base, frequency) == hill) continue;
+			g.fill(start, height - hill, x, height, color);
+			start = x;
 		}
 	}
 

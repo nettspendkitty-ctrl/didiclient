@@ -2,6 +2,7 @@
 	"required": true,
 	"package": "dev.didiclient.client.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": ["AbstractContainerScreenMixin", "AbstractSelectionListMixin", "ContextualBarMixin", "CursorTypeMixin", "FontTextureMixin", "GuiGraphicsExtractorMixin", "GuiMixin", "ScreenMixin"],
+	"client": ["AbstractContainerScreenMixin", "AbstractSelectionListMixin", "ContextualBarMixin", "CursorTypeMixin", "FontTextureMixin", "GuiGraphicsExtractorMixin", "GuiMixin",
+		"HudMixin", "ScreenMixin"],
 	"injectors": { "defaultRequire": 1 }
 }

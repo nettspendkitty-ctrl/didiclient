@@ -6,18 +6,16 @@ import dev.didiclient.client.module.Modules;
 import java.io.IOException;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 
 /**
  * Repaints Minecraft's own inventory pictures. They all use the same few greys, so every container can have
- * a see-through panel and round glass slots while each slot stays exactly where it was.
+ * a view behind it and floating slots while each slot stays exactly where it was.
  */
 public final class InventorySkin {
 	private static final int VANILLA_LABEL = 0xFF404040;
@@ -30,10 +28,14 @@ public final class InventorySkin {
 
 	/** The greys in the pictures: outline, slot shadow, panel shadow, slot, panel, highlight. */
 	private static final int[] GREYS = {0x00, 0x37, 0x55, 0x8B, 0xC6, 0xFF};
-	private static final int[] DARK = {0x141413, 0x181716, 0x1F1E1D, 0x8A6250, 0x211F1E, 0x4A3A33};
-	private static final int[] CREAM = {0x1F1E1D, 0xA8A498, 0xC9C6BA, 0xD09A80, 0xFAF9F5, 0xFFFFFF};
+	private static final int[] DARK = {0x171312, 0x1F1815, 0x241A17, 0x9C6B55, 0x2A1F1B, 0x5A3A2E};
+	private static final int[] CREAM = {0x1F1E1D, 0xB98A72, 0xE9C9B5, 0xC98564, 0xFFF6EC, 0xFFFFFF};
 
-	private static final Map<Identifier, Optional<Picture>> PICTURES = new HashMap<>();
+	/** Our picture for each of Minecraft's. */
+	private static final Map<Identifier, Identifier> DARK_IDS = new HashMap<>();
+	private static final Map<Identifier, Identifier> CREAM_IDS = new HashMap<>();
+	private static final Map<Identifier, Identifier> SPRITE_FILES = new HashMap<>();
+	private static Art.Sprite highlight;
 	/** The screen that has one of our backgrounds, and so needs our label colour. */
 	private static Screen skinned;
 
@@ -41,11 +43,8 @@ public final class InventorySkin {
 	private static final int CORNER = 14;
 	private static Screen buddyScreen;
 	private static long buddyOpened;
-	private static long buddyMoved;
+	private static long buddyMoved; // In nanoseconds, for smooth steps at any frame rate.
 	private static float buddyWalked;
-
-	private record Picture(Identifier id, int width, int height) {
-	}
 
 	private InventorySkin() {
 	}
@@ -58,16 +57,16 @@ public final class InventorySkin {
 	public static boolean texture(GuiGraphicsExtractor g, Identifier id, int x, int y, float u, float v, int w, int h,
 			int regionW, int regionH, int textureW, int textureH, int color) {
 		if (!Modules.INVENTORY.enabled() || !id.getNamespace().equals("minecraft") || !isBackground(id.getPath())) return false;
-		Picture picture = picture(id);
+		Art.Picture picture = picture(id);
 		if (picture == null) return false;
 		skinned = Minecraft.getInstance().gui.screen();
 
-		// The panel itself is see-through, so the dusk goes behind it first.
+		// The panel itself is see-through, so the sunset goes behind it first.
 		if (skinned instanceof ContainerPanel panel && x == panel.didiclient$left() && y == panel.didiclient$top() && v == 0) {
-			Dusk.draw(g, x + 3, y + 3, panel.didiclient$width() - 6, panel.didiclient$height() - 6, 1);
+			Sunset.panel(g, x, y, panel.didiclient$width(), panel.didiclient$height());
 		}
 
-		g.blit(RenderPipelines.GUI_TEXTURED, picture.id, x, y, u, v, w, h, regionW, regionH, textureW, textureH, color);
+		g.blit(RenderPipelines.GUI_TEXTURED, picture.id(), x, y, u, v, w, h, regionW, regionH, textureW, textureH, color);
 		return true;
 	}
 
@@ -84,18 +83,18 @@ public final class InventorySkin {
 			case "container/slot_highlight_back" -> { }
 			// Eight pixels wider than the item it surrounds.
 			case "container/slot_highlight_front" -> {
-				Theme.box(g, x + 3, y + 3, w - 6, h - 6, 1, Theme.withAlpha(Theme.ACCENT, alpha * 0.3f));
-				g.outline(x + 3, y + 3, w - 6, h - 6, Theme.withAlpha(Theme.ACCENT, alpha));
+				if (highlight == null) highlight = Art.sprite(18, 18, InventorySkin::highlight);
+				highlight.draw(g, x + 3, y + 3, Art.tint(alpha));
 			}
 			// Their text is white, so these stay dark in cream mode.
 			case "container/inventory/effect_background" -> VanillaSkin.framed(g, x, y, w, h, Theme.INK, 0xFF55534E, alpha);
 			case "container/inventory/effect_background_ambient" -> VanillaSkin.framed(g, x, y, w, h, Theme.INK, Theme.ACCENT, alpha);
 			case "recipe_book/overlay_recipe" -> VanillaSkin.framed(g, x, y, w, h, Theme.background(), Theme.ACCENT, alpha);
 			default -> {
-				Picture picture = picture(id.withPath(path -> "textures/gui/sprites/" + path + ".png"));
+				Art.Picture picture = picture(spriteFile(id));
 				if (picture == null) return false;
-				g.blit(RenderPipelines.GUI_TEXTURED, picture.id, x, y, 0, 0, w, h, picture.width, picture.height,
-						picture.width, picture.height, color);
+				g.blit(RenderPipelines.GUI_TEXTURED, picture.id(), x, y, 0, 0, w, h, picture.width(), picture.height(),
+						picture.width(), picture.height(), color);
 			}
 		}
 
@@ -106,15 +105,36 @@ public final class InventorySkin {
 	public static boolean spritePart(GuiGraphicsExtractor g, Identifier id, int spriteW, int spriteH, int u, int v,
 			int x, int y, int w, int h, int color) {
 		if (!handles(id)) return false;
-		Picture picture = picture(id.withPath(path -> "textures/gui/sprites/" + path + ".png"));
+		Art.Picture picture = picture(spriteFile(id));
 		if (picture == null) return false;
-		g.blit(RenderPipelines.GUI_TEXTURED, picture.id, x, y, u, v, w, h, w, h, spriteW, spriteH, color);
+		g.blit(RenderPipelines.GUI_TEXTURED, picture.id(), x, y, u, v, w, h, w, h, spriteW, spriteH, color);
 		return true;
 	}
 
+	private static void highlight(Art.Canvas c) {
+		c.box(0, 0, 18, 18, 2, Theme.ACCENT);
+		c.box(1, 1, 16, 16, 1, 0);
+		c.box(1, 1, 16, 16, 1, 0x50EB9A7C);
+		// Brighter corners, like a viewfinder.
+		for (int i = 2; i < 6; i++) {
+			for (int far : new int[] {0, 17}) {
+				c.set(i, far, 0xFFFFD9C4);
+				c.set(17 - i, far, 0xFFFFD9C4);
+				c.set(far, i, 0xFFFFD9C4);
+				c.set(far, 17 - i, 0xFFFFD9C4);
+			}
+		}
+	}
+
+	private static Identifier spriteFile(Identifier sprite) {
+		return SPRITE_FILES.computeIfAbsent(sprite, id -> id.withPath(path -> "textures/gui/sprites/" + path + ".png"));
+	}
+
 	private static boolean handles(Identifier id) {
-		if (!Modules.INVENTORY.enabled() || !id.getNamespace().equals("minecraft")) return false;
-		String path = id.getPath();
+		return Modules.INVENTORY.enabled() && id.getNamespace().equals("minecraft") && handles(id.getPath());
+	}
+
+	private static boolean handles(String path) {
 		if (path.startsWith("recipe_book/")) return true;
 		// Bundles are drawn in tooltips, and the rest here are pictures of things rather than parts of the panel.
 		return path.startsWith("container/") && !path.startsWith("container/bundle/") && !path.startsWith("container/slot/")
@@ -133,17 +153,18 @@ public final class InventorySkin {
 		// Smaller where the big one would walk off the screen, such as around a double chest.
 		int room = Math.min(top, g.guiHeight() - top - height);
 		int scale = room >= Buddy.HEIGHT * 2 ? 2 : 1;
-		long now = Util.getMillis();
+		long now = Util.getNanos();
 
 		if (screen != buddyScreen) {
 			buddyScreen = screen;
-			buddyOpened = buddyMoved = now;
+			buddyOpened = Util.getMillis();
+			buddyMoved = now;
 			buddyWalked = width * 0.75f;
 		}
 
 		float climbed = Anim.progress(buddyOpened, 80, 260);
 		boolean walking = Modules.ANIMATIONS.enabled() && climbed == 1;
-		if (walking) buddyWalked += Math.min(100, now - buddyMoved) * 0.045f;
+		if (walking) buddyWalked += Math.min(0.1f, (now - buddyMoved) / 1e9f) * 45;
 		buddyMoved = now;
 
 		// Clockwise from the top left. At each corner he turns on the spot, which counts as a bit more path.
@@ -182,24 +203,43 @@ public final class InventorySkin {
 		if (climbing) g.disableScissor();
 	}
 
-	/** Our version of a vanilla picture, made the first time it is needed. Null if there is none. */
-	private static Picture picture(Identifier vanilla) {
+	/** Our version of a vanilla picture. Null if there is none. */
+	private static Art.Picture picture(Identifier vanilla) {
 		boolean cream = Modules.CREAM_MODE.enabled();
-		Identifier key = DidiClient.id("skin/" + (cream ? "cream/" : "dark/") + vanilla.getPath());
-		return PICTURES.computeIfAbsent(key, _ -> Optional.ofNullable(load(vanilla, key, cream))).orElse(null);
+		Identifier id = (cream ? CREAM_IDS : DARK_IDS).computeIfAbsent(vanilla, _ -> id(vanilla, cream));
+		return Art.picture(id, () -> load(vanilla, cream));
 	}
 
-	private static Picture load(Identifier vanilla, Identifier key, boolean cream) {
-		Minecraft client = Minecraft.getInstance();
+	private static Identifier id(Identifier vanilla, boolean cream) {
+		return DidiClient.id("skin/" + (cream ? "cream/" : "dark/") + vanilla.getPath());
+	}
+
+	/** Repaints everything in the background, so the first time you open a chest is as smooth as the second. */
+	public static void prepare() {
+		boolean cream = Modules.CREAM_MODE.enabled();
+		if (!Modules.INVENTORY.enabled()) return;
+		var files = Minecraft.getInstance().getVanillaPackResources().asResourceManager();
+
+		files.listResources("textures/gui", file -> file.getPath().endsWith(".png") && themed(file.getPath())).keySet()
+				.forEach(file -> Art.prepare(id(file, cream), () -> load(file, cream)));
+		// The sizes of the inventory, chests and most other panels.
+		for (int height : new int[] {166, 168, 222}) Sunset.prepare(176, height, cream);
+	}
+
+	private static boolean themed(String file) {
+		String sprites = "textures/gui/sprites/";
+		return file.startsWith(sprites) ? handles(file.substring(sprites.length())) : isBackground(file);
+	}
+
+	private static NativeImage load(Identifier vanilla, boolean cream) {
 		// Straight from the game's own files, because a texture pack's picture may not use these greys.
-		var file = client.getVanillaPackResources().asResourceManager().getResource(vanilla);
+		var file = Minecraft.getInstance().getVanillaPackResources().asResourceManager().getResource(vanilla);
 		if (file.isEmpty()) return null;
 
 		try (var stream = file.get().open()) {
 			NativeImage image = NativeImage.read(stream);
 			recolour(image, vanilla.getPath(), cream);
-			client.getTextureManager().register(key, new DynamicTexture(key::toString, image));
-			return new Picture(key, image.getWidth(), image.getHeight());
+			return image;
 		} catch (IOException e) {
 			DidiClient.LOGGER.warn("Could not theme {}", vanilla, e);
 			return null;
@@ -234,7 +274,7 @@ public final class InventorySkin {
 				int rgb = pixel & 0xFFFFFF;
 
 				if (rgb == PANEL && (clear || container && !nearEdge(before, width, height, x, y, 3))) continue;
-				if (rgb == 0 && nearEdge(before, width, height, x, y, 1)) rgb = Theme.ACCENT;
+				if (rgb == 0 && nearEdge(before, width, height, x, y, 1)) rgb = edge(before, width, height, x, y);
 				else rgb = recolour(rgb, palette, orange);
 				after[y * width + x] = pixel & 0xFF000000 | rgb & 0xFFFFFF;
 			}
@@ -247,14 +287,21 @@ public final class InventorySkin {
 		}
 	}
 
+	/** The frame is lit from above. */
+	private static int edge(int[] pixels, int width, int height, int x, int y) {
+		if (y == 0 || pixels[(y - 1) * width + x] >>> 24 == 0) return Theme.ACCENT_LIGHT;
+		if (y == height - 1 || pixels[(y + 1) * width + x] >>> 24 == 0) return 0xB85C3F;
+		return Theme.ACCENT;
+	}
+
 	private static boolean isSlotShadow(int pixel) {
 		return pixel == SLOT_SHADOW || pixel == SLOT_SHADOW + 0x010101;
 	}
 
-	/** Finds the slots by their dark top and left sides, and turns each into round glass. */
+	/** Finds the slots by their dark top and left sides, and turns each into a tile that floats over the view. */
 	private static void slots(int[] before, int[] after, int width, int height, boolean cream) {
-		int glass = cream ? 0x66B98A72 : 0xA8141413;
-		int frame = cream ? 0xB0D09A80 : 0xB08A5A46;
+		int tile = cream ? 0xA0E9BFA6 : 0xD8171210;
+		int shine = cream ? 0xFFC98564 : 0xFF6B4334;
 
 		for (int y = 0; y < height; y++) {
 			for (int x = 0; x < width; x++) {
@@ -271,11 +318,9 @@ public final class InventorySkin {
 				for (int dy = 0; dy <= h; dy++) {
 					for (int dx = 0; dx <= w; dx++) {
 						int i = (y + dy) * width + x + dx;
-						boolean sideX = dx == 0 || dx == w;
-						boolean sideY = dy == 0 || dy == h;
-						if (sideX && sideY) after[i] = 0;
-						else if (sideX || sideY) after[i] = frame;
-						else if (before[i] == SLOT || before[i] == CRAFTER_LIGHT || before[i] == CRAFTER_DARK) after[i] = glass;
+						boolean corner = (dx <= 1 || dx >= w - 1) && (dy <= 1 || dy >= h - 1);
+						if (corner || dx == 0 || dy == 0 || dx == w || dy == h) after[i] = 0;
+						else if (before[i] == SLOT || before[i] == CRAFTER_LIGHT || before[i] == CRAFTER_DARK) after[i] = dy == h - 1 ? shine : tile;
 					}
 				}
 

@@ -1,41 +1,72 @@
 package dev.didiclient.client.gui;
 
 import dev.didiclient.client.module.Modules;
+import java.util.HashMap;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 
-/** Health and experience. */
+/** Health, food, armor and experience. */
 public final class HudSkin {
-	/** 7 by 7, inside the 9 by 9 outline. An o is an eye. */
-	private static final String[] BUDDY = {
-			".#####.",
-			".#o#o#.",
-			"##o#o##",
-			"#######",
-			".#####.",
-			".#####.",
-			".#.#.#."};
+	/** Outline, light, body, dark, eye. */
+	private static final String LETTERS = "klbdo";
 	private static final String[] HEART = {
-			".##.##.",
-			"#######",
-			"#######",
-			"#######",
-			".#####.",
-			"..###..",
-			"...#..."};
+			"..kk.kk..",
+			".kllkbbk.",
+			"klbbbbbdk",
+			"kbbobobdk",
+			"kbbobobdk",
+			".kbbbbdk.",
+			"..kbbdk..",
+			"...kdk...",
+			"....k...."};
+	private static final String[] COOKIE = {
+			"..kkkkk..",
+			".kllbbbk.",
+			"klbbobbbk",
+			"klobbbbbk",
+			"kbbbbobdk",
+			"kbbobbbdk",
+			"kbbbbbodk",
+			".kbbdddk.",
+			"..kkkkk.."};
+	private static final String[] VEST = {
+			".kkk.kkk.",
+			"klbbkbbdk",
+			"klbbbbbdk",
+			"kkbbbbbkk",
+			".klbbbdk.",
+			".klbbbdk.",
+			".klbbbdk.",
+			".kbbbddk.",
+			"..kkkkk.."};
 	private static final String[] WALKER = {
-			".#######.",
-			".#o###o#.",
-			"#########",
-			".#######.",
-			".#.#.#.#."};
+			"..kkkkkkk..",
+			"..kbbbbbk..",
+			".kkbobobkk.",
+			".kbbbbbbbk.",
+			".kkbbbbbkk.",
+			"..kbkbkbk.."};
 	private static final String[] WALKER_STEP = {
-			".#######.",
-			".#o###o#.",
-			"#########",
-			".#######.",
-			"..#.#.#.."};
+			"..kkkkkkk..",
+			"..kbbbbbk..",
+			".kkbobobkk.",
+			".kbbbbbbbk.",
+			".kkbbbbbkk.",
+			"...kbkbk..."};
+	private static final int EDGE = 0xFF1B1614;
+	private static final int EMPTY = 0xFF45322B;
+
+	/** What each vanilla icon turns into, with and without faces. */
+	private static final Map<Identifier, Art.Sprite> FACES = new HashMap<>();
+	private static final Map<Identifier, Art.Sprite> PLAIN = new HashMap<>();
+	private static final Map<Integer, Art.Sprite> BADGES = new HashMap<>();
+	private static Art.Sprite track;
+	private static Art.Sprite filling;
+	private static Art.Sprite[] walker;
 
 	/** Whole levels plus the part in the bar, so it runs through the end when you level up. */
 	private static Anim experience = new Anim(0);
@@ -43,17 +74,17 @@ public final class HudSkin {
 	private HudSkin() {
 	}
 
-	public static boolean sprite(GuiGraphicsExtractor g, Identifier id, int x, int y, int w, int h, int color) {
-		if (!id.getNamespace().equals("minecraft") || !id.getPath().startsWith("hud/")) return false;
-		String path = id.getPath().substring(4);
-		float alpha = (color >>> 24) / 255f;
-		if (path.startsWith("heart/")) return Modules.HEARTS.enabled() && heart(g, path.substring(6), x, y, alpha);
+	public static boolean sprite(GuiGraphicsExtractor g, Identifier id, int x, int y, int w, int color) {
+		String path = id.getPath();
+		if (path.startsWith("hud/heart/")) return Modules.HEARTS.enabled() && icon(g, id, x, y, color);
+		if (path.startsWith("hud/food_") || path.startsWith("hud/armor_")) return Modules.FOOD.enabled() && icon(g, id, x, y, color);
 		if (!Modules.XP_BAR.enabled()) return false;
+		float alpha = (color >>> 24) / 255f;
 
 		switch (path) {
-			case "experience_bar_background" -> experience(g, x, y, w, alpha);
-			case "jump_bar_background", "locator_bar_background" -> track(g, x, y, w, alpha);
-			case "jump_bar_cooldown" -> filling(g, x, y, w, w, 0xFF6B6963, alpha);
+			case "hud/experience_bar_background" -> experience(g, x, y, w, alpha);
+			case "hud/jump_bar_background", "hud/locator_bar_background" -> track(g, x, y, alpha);
+			case "hud/jump_bar_cooldown" -> filling(g, x, y, w, 0xFF8F8C85, alpha);
 			default -> {
 				return false;
 			}
@@ -62,13 +93,13 @@ public final class HudSkin {
 		return true;
 	}
 
-	public static boolean spritePart(GuiGraphicsExtractor g, Identifier id, int fullW, int x, int y, int w, int color) {
-		if (!id.getNamespace().equals("minecraft") || !Modules.XP_BAR.enabled()) return false;
+	public static boolean spritePart(GuiGraphicsExtractor g, Identifier id, int x, int y, int w, int color) {
+		if (!Modules.XP_BAR.enabled()) return false;
 
 		switch (id.getPath()) {
 			// Already drawn along with its background.
 			case "hud/experience_bar_progress" -> { }
-			case "hud/jump_bar_progress" -> filling(g, x, y, fullW, w, Theme.ACCENT, (color >>> 24) / 255f);
+			case "hud/jump_bar_progress" -> filling(g, x, y, w, -1, (color >>> 24) / 255f);
 			default -> {
 				return false;
 			}
@@ -77,24 +108,107 @@ public final class HudSkin {
 		return true;
 	}
 
+	private static boolean icon(GuiGraphicsExtractor g, Identifier id, int x, int y, int color) {
+		Map<Identifier, Art.Sprite> icons = Modules.BUDDY_HEARTS.value ? FACES : PLAIN;
+		Art.Sprite sprite = icons.get(id);
+
+		if (sprite == null) {
+			sprite = Art.sprite(9, 9, canvas -> paint(canvas, id.getPath().substring(4), icons == FACES));
+			icons.put(id, sprite);
+		}
+
+		sprite.draw(g, x, y, color);
+		return true;
+	}
+
+	private static void paint(Art.Canvas c, String name, boolean face) {
+		if (name.startsWith("armor_")) {
+			paint(c, VEST, name, 0xFFD6CFBF, EMPTY, 0, 5);
+		} else if (name.startsWith("food_")) {
+			// The food bar fills up from the right.
+			boolean rotten = name.endsWith("_hunger");
+			paint(c, COOKIE, name, rotten ? 0xFF9BA63C : 0xFFDDA066, rotten ? 0xFF4F5A22 : 0xFF6E3B27, 4, 9);
+		} else {
+			boolean withered = name.contains("withered");
+			int body = withered ? 0xFF55504E
+					: name.contains("poisoned") ? 0xFF9BA63C
+					: name.contains("frozen") ? 0xFF7CC8E0
+					: name.contains("absorbing") ? 0xFFE8B84A
+					: name.contains("vehicle") ? 0xFFC9A27E : 0xFFE06C4C;
+			if (name.endsWith("_blinking")) body = Theme.mix(body, Theme.CREAM, 0.5f);
+			// Hardcore hearts have glowing eyes.
+			int eyes = !face ? body : withered || name.contains("hardcore") ? Theme.CREAM : EDGE;
+			boolean fromRight = name.contains("vehicle");
+			paint(c, HEART, name, body, eyes, fromRight ? 4 : 0, fromRight ? 9 : 5);
+		}
+	}
+
+	/** Half icons only have columns {@code from} to {@code to}, over an empty one that is already there. */
+	private static void paint(Art.Canvas c, String[] shape, String name, int body, int eyes, int from, int to) {
+		if (name.contains("container") || name.contains("_empty")) {
+			int edge = name.endsWith("_blinking") ? Theme.CREAM : EDGE;
+			c.picture(shape, 0, 0, LETTERS, edge, 0xFF2E211C, EMPTY, EMPTY, EMPTY);
+			return;
+		}
+
+		int edge = name.endsWith("_blinking") ? Theme.CREAM : EDGE;
+		c.picture(shape, 0, 0, LETTERS, edge, Theme.mix(body, Theme.CREAM, 0.55f), body, Theme.mix(body, EDGE, 0.3f), eyes);
+
+		if (name.contains("half")) {
+			c.fill(0, 0, from, 9, 0);
+			c.fill(to, 0, 9, 9, 0);
+		}
+	}
+
 	public static int level(int vanilla) {
-		return Modules.XP_BAR.enabled() ? Theme.ACCENT_LIGHT : vanilla;
+		return Modules.XP_BAR.enabled() ? 0xFFFFC9A8 : vanilla;
 	}
 
-	private static void track(GuiGraphicsExtractor g, int x, int y, int w, float alpha) {
-		Theme.box(g, x, y, w, 5, 1, Theme.withAlpha(Theme.INK, alpha));
-		g.fill(x + 1, y + 1, x + w - 1, y + 4, Theme.withAlpha(0x4A3A33, alpha));
+	/** A little plate for the level number, which vanilla draws right after this. */
+	public static void badge(GuiGraphicsExtractor g, Font font, int level) {
+		int width = font.width(String.valueOf(level)) + 7;
+		Art.Sprite badge = BADGES.computeIfAbsent(Math.min(width, 100), w -> Art.sprite(w, 13, canvas -> {
+			canvas.box(0, 0, w, 13, 2, EDGE);
+			canvas.box(1, 1, w - 2, 11, 1, 0xFFB85C3F);
+			canvas.fill(2, 1, w - 2, 2, Theme.ACCENT_LIGHT);
+			canvas.box(2, 2, w - 4, 9, 1, 0xFF3B2821);
+		}));
+		badge.draw(g, (g.guiWidth() - width + 6) / 2 - 3, g.guiHeight() - 38, -1);
 	}
 
-	private static void filling(GuiGraphicsExtractor g, int x, int y, int fullW, int w, int color, float alpha) {
-		int end = x + Math.min(w, fullW - 1);
-		if (end <= x + 1) return;
-		g.fill(x + 1, y + 1, end, y + 4, Theme.withAlpha(color, alpha));
-		g.fill(x + 1, y + 1, end, y + 2, Theme.withAlpha(Theme.mix(color, Theme.CREAM, 0.35f), alpha));
+	private static void track(GuiGraphicsExtractor g, int x, int y, float alpha) {
+		if (track == null) {
+			track = Art.sprite(182, 5, canvas -> {
+				canvas.box(0, 0, 182, 5, 1, EDGE);
+				canvas.fill(1, 1, 181, 4, 0xFF3B2A24);
+				canvas.fill(1, 3, 181, 4, 0xFF4E382F);
+				// Ten steps to the next level.
+				for (int i = 1; i < 10; i++) canvas.fill(i * 18 + 1, 1, i * 18 + 2, 4, EDGE);
+			});
+			filling = Art.sprite(182, 5, canvas -> {
+				for (int i = 1; i < 181; i++) {
+					int color = Theme.mix(0xFFC4573A, 0xFFF5B567, i / 180f);
+					canvas.set(i, 1, Theme.mix(color, Theme.CREAM, 0.45f));
+					canvas.set(i, 2, color);
+					canvas.set(i, 3, Theme.mix(color, EDGE, 0.2f));
+				}
+			});
+			walker = new Art.Sprite[] {walker(WALKER), walker(WALKER_STEP)};
+		}
+
+		track.draw(g, x, y, Art.tint(alpha));
+	}
+
+	private static Art.Sprite walker(String[] rows) {
+		return Art.sprite(11, 6, canvas -> canvas.picture(rows, 0, 0, LETTERS, EDGE, 0, Theme.CREAM, 0, EDGE));
+	}
+
+	private static void filling(GuiGraphicsExtractor g, int x, int y, int w, int tint, float alpha) {
+		if (filling != null) filling.draw(g, x, y, 0, Math.min(w, 182), Theme.withAlpha(tint, alpha));
 	}
 
 	private static void experience(GuiGraphicsExtractor g, int x, int y, int w, float alpha) {
-		track(g, x, y, w, alpha);
+		track(g, x, y, alpha);
 		var player = Minecraft.getInstance().player;
 		if (player == null) return;
 
@@ -102,63 +216,13 @@ public final class HudSkin {
 		// Too far to run, such as after joining a world or dying.
 		if (Math.abs(target - experience.get()) > 3) experience = new Anim(target);
 		float shown = experience.to(target, 6);
-		int filled = Math.round((shown - (float) Math.floor(shown)) * w);
-		filling(g, x, y, w, filled, Theme.ACCENT, alpha);
+		float filled = (shown - (float) Math.floor(shown)) * w;
+		filling(g, x, y, Math.round(filled), -1, alpha);
 
-		boolean step = Math.abs(target - shown) > 0.004f && System.currentTimeMillis() / 90 % 2 == 0;
-		int walkerX = x + Math.clamp(filled - 4, 0, w - 9);
-		picture(g, step ? WALKER_STEP : WALKER, walkerX, y - 1, 9, Theme.withAlpha(Theme.CREAM, alpha), Theme.withAlpha(Theme.INK, alpha));
-	}
-
-	private static boolean heart(GuiGraphicsExtractor g, String name, int x, int y, float alpha) {
-		String[] shape = Modules.BUDDY_HEARTS.value ? BUDDY : HEART;
-		boolean blinking = name.endsWith("_blinking");
-
-		if (name.contains("container")) {
-			int edge = Theme.withAlpha(blinking ? Theme.CREAM : 0x141413, alpha);
-			// The outline is the shape itself, nudged one pixel each way.
-			for (int[] nudge : new int[][] {{0, 1}, {2, 1}, {1, 0}, {1, 2}}) {
-				picture(g, shape, x + nudge[0], y + nudge[1], 7, edge, edge);
-			}
-
-			int empty = Theme.withAlpha(0x3A2E29, alpha);
-			picture(g, shape, x + 1, y + 1, 7, empty, empty);
-			return true;
-		}
-
-		boolean withered = name.startsWith("withered");
-		int body = withered ? 0xFF55504E
-				: name.startsWith("poisoned") ? 0xFF9BA63C
-				: name.startsWith("frozen") ? 0xFF7CC8E0
-				: name.startsWith("absorbing") ? 0xFFE8B84A
-				: name.startsWith("vehicle") ? 0xFFC9A27E : Theme.ACCENT;
-		if (blinking) body = Theme.mix(body, Theme.CREAM, 0.5f);
-		// Hardcore buddies have glowing eyes.
-		int eyes = withered || name.contains("hardcore") ? Theme.CREAM : Theme.INK;
-		// The vehicle's hearts fill up from the right, like the food bar.
-		boolean half = name.contains("half");
-		int from = half && name.startsWith("vehicle") ? 3 : 0;
-		int to = half && from == 0 ? 4 : 7;
-		picture(g, shape, x + 1, y + 1, from, to, Theme.withAlpha(body, alpha), Theme.withAlpha(eyes, alpha));
-		if (from == 0) g.fill(x + 2, y + 1, x + 3, y + 2, Theme.withAlpha(Theme.mix(body, Theme.CREAM, 0.6f), alpha));
-		return true;
-	}
-
-	private static void picture(GuiGraphicsExtractor g, String[] rows, int x, int y, int width, int color, int eyes) {
-		picture(g, rows, x, y, 0, width, color, eyes);
-	}
-
-	/** Draws columns {@code from} to {@code to}, with runs of the same pixel as one rectangle. */
-	private static void picture(GuiGraphicsExtractor g, String[] rows, int x, int y, int from, int to, int color, int eyes) {
-		for (int row = 0; row < rows.length; row++) {
-			int start = from;
-
-			for (int i = from + 1; i <= to; i++) {
-				char pixel = rows[row].charAt(start);
-				if (i < to && rows[row].charAt(i) == pixel) continue;
-				if (pixel != '.') g.fill(x + start, y + row, x + i, y + row + 1, pixel == 'o' ? eyes : color);
-				start = i;
-			}
-		}
+		boolean step = Math.abs(target - shown) > 0.004f && Util.getMillis() / 90 % 2 == 0;
+		g.pose().pushMatrix();
+		g.pose().translate(Scale.snap(x + Math.clamp(filled - 5, 0, w - 11)), y - 1);
+		walker[step ? 1 : 0].draw(g, 0, 0, Art.tint(alpha));
+		g.pose().popMatrix();
 	}
 }

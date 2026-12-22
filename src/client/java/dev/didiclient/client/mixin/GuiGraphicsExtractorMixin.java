@@ -19,24 +19,23 @@ abstract class GuiGraphicsExtractorMixin {
 	@Inject(method = "blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V",
 			at = @At("HEAD"), cancellable = true)
 	private void didiclient$sprite(RenderPipeline pipeline, Identifier id, int x, int y, int w, int h, int color, CallbackInfo ci) {
+		if (!id.getNamespace().equals("minecraft")) return;
 		GuiGraphicsExtractor self = (GuiGraphicsExtractor) (Object) this;
-
-		if (VanillaSkin.sprite(self, id, x, y, w, h, color) || InventorySkin.sprite(self, id, x, y, w, h, color)
-				|| HotbarSkin.sprite(self, id, x, y, w, h, color) || HudSkin.sprite(self, id, x, y, w, h, color)) {
-			ci.cancel();
-		}
+		boolean ours = id.getPath().startsWith("hud/")
+				? HotbarSkin.sprite(self, id, x, y, color) || HudSkin.sprite(self, id, x, y, w, color)
+				: VanillaSkin.sprite(self, id, x, y, w, h, color) || InventorySkin.sprite(self, id, x, y, w, h, color);
+		if (ours) ci.cancel();
 	}
 
 	@Inject(method = "blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIIIIII)V",
 			at = @At("HEAD"), cancellable = true)
 	private void didiclient$spritePart(RenderPipeline pipeline, Identifier id, int spriteW, int spriteH, int u, int v,
 			int x, int y, int w, int h, int color, CallbackInfo ci) {
+		if (!id.getNamespace().equals("minecraft")) return;
 		GuiGraphicsExtractor self = (GuiGraphicsExtractor) (Object) this;
-
-		if (InventorySkin.spritePart(self, id, spriteW, spriteH, u, v, x, y, w, h, color)
-				|| HudSkin.spritePart(self, id, spriteW, x, y, w, color)) {
-			ci.cancel();
-		}
+		boolean ours = id.getPath().startsWith("hud/") ? HudSkin.spritePart(self, id, x, y, w, color)
+				: InventorySkin.spritePart(self, id, spriteW, spriteH, u, v, x, y, w, h, color);
+		if (ours) ci.cancel();
 	}
 
 	@Inject(method = "blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIIIII)V",

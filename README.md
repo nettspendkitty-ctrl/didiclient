@@ -8,7 +8,7 @@ A client-side Fabric mod for Minecraft 26.3: a mod menu, a movable HUD buddy and
 - Minecraft's own menus wear the same theme. Theme > Themed menus switches that off.
 - Menus size themselves to the window. Theme > Auto scale has the size slider; switch it off to follow Minecraft's GUI Scale.
 - Every screen uses the font from your texture pack, if it has one. High resolution fonts are smoothed, and wide ones shrink to fit.
-- Inventories, chests and every other container wear the theme too, and so do the hotbar, hearts and XP bar. Each has a switch under In game.
+- Inventories, chests and every other container wear the theme too, and so do the hotbar, hearts, food, armor and XP bar. Each has a switch under In game.
 - Buddy > Buddy cursor has the cursor size.
 - Settings are saved in `config/didiclient.json`.
 
@@ -19,6 +19,8 @@ Needs Java 25, Fabric Loader and Fabric API.
 ./gradlew runClient          # play with the mod
 ./gradlew runClientGameTest  # click through every screen and take screenshots
 ```
+
+To measure what the mod costs, replace the `fabric-client-gametest` list in `src/gametest/resources/fabric.mod.json` with `dev.didiclient.test.BenchTest` and run `runClientGameTest`. Look for the `BENCH` lines. Art that does not change every frame belongs in `gui/Art.java`, which paints it once.
 
 To add a feature, add it to `Modules.ALL` in `src/client/java/dev/didiclient/client/module/Modules.java`.
 

@@ -1,0 +1,9 @@
+{
+	"required": true,
+	"package": "dev.didiclient.test.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": ["FramerateLimiterMixin", "GuiRendererMixin", "GuiTimerMixin"],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

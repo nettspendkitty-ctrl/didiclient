@@ -12,13 +12,15 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** The green level number above the bar. It moves up a little, out of the buddy's way. */
+/** The green level number above the bar. It gets a plate, a little higher up and out of the buddy's way. */
 @Mixin(ContextualBar.class)
 interface ContextualBarMixin {
 	@Inject(method = "extractExperienceLevel", at = @At("HEAD"))
 	private static void didiclient$raise(GuiGraphicsExtractor graphics, Font font, int level, CallbackInfo ci) {
 		graphics.pose().pushMatrix();
-		if (Modules.XP_BAR.enabled()) graphics.pose().translate(0, -4);
+		if (!Modules.XP_BAR.enabled()) return;
+		graphics.pose().translate(0, -4);
+		HudSkin.badge(graphics, font, level);
 	}
 
 	@Inject(method = "extractExperienceLevel", at = @At("RETURN"))

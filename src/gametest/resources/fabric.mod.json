@@ -4,6 +4,7 @@
 	"version": "1.0.0",
 	"name": "Didi Client tests",
 	"environment": "client",
+	"mixins": ["didiclient-test.mixins.json"],
 	"entrypoints": {
 		"client": ["dev.didiclient.test.FontTest"],
 		"fabric-client-gametest": ["dev.didiclient.test.FontTest", "dev.didiclient.test.InventoryTest", "dev.didiclient.test.GuiTest"]
