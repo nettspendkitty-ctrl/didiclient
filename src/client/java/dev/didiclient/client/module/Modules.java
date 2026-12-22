@@ -58,6 +58,8 @@ public final class Modules {
 	};
 	public static final Module ANIMATIONS = new Module("animations", "Animations",
 			"Movement in menus and the buddy", Category.THEME, true);
+	public static final Module ANIMATED_TEXT = new Module("animated_text", "Animated text",
+			"A wave runs through the letters", Category.THEME, true);
 	public static final Module TITLE_SCREEN = new Module("title_screen", "Title screen",
 			"Use the buddy's main menu", Category.THEME, true);
 	public static final Module THEMED_MENUS = new Module("themed_menus", "Themed menus",
@@ -72,7 +74,7 @@ public final class Modules {
 	public static final List<Module> ALL = List.of(
 			new BuddyHud(), CLICK_BUDDIES, BUDDY_CURSOR,
 			INVENTORY, HOTBAR, HEARTS, FOOD, XP_BAR,
-			COLORS, CREAM_MODE, SIZES, DROPDOWN, ANIMATIONS, TITLE_SCREEN, THEMED_MENUS);
+			COLORS, CREAM_MODE, SIZES, DROPDOWN, ANIMATIONS, ANIMATED_TEXT, TITLE_SCREEN, THEMED_MENUS);
 
 	private Modules() {
 	}

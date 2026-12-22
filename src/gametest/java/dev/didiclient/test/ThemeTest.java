@@ -109,6 +109,16 @@ public class ThemeTest implements FabricClientGameTest {
 		context.setScreen(() -> MenuScreen.open(new DidiTitleScreen()));
 		this.pause(context, 700);
 		context.takeScreenshot("theme_normal");
+
+		for (int i = 0; i < 3; i++) {
+			this.pause(context, 500);
+			context.takeScreenshot("text_wave_" + i);
+		}
+
+		context.runOnClient(_ -> Modules.ANIMATED_TEXT.toggle());
+		context.waitTicks(2);
+		context.takeScreenshot("text_still");
+		context.runOnClient(_ -> Modules.ANIMATED_TEXT.toggle());
 		// At 854x480 the menus are drawn at two pixels per unit, so the layout is 427x240.
 		this.click(context, 213 - 190 + 46, 120 - 113 + 210);
 		context.waitTicks(3);

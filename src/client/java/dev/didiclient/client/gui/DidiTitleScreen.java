@@ -138,7 +138,7 @@ public class DidiTitleScreen extends TitleScreen {
 		for (int i = 0; i < title.length(); i++) {
 			String letter = title.substring(i, i + 1);
 			float size = full * Anim.overshoot(Anim.progress(opened, 250 + i * 35, 350));
-			double wave = Modules.ANIMATIONS.enabled() ? Math.sin(Util.getMillis() / 350.0 + i * 0.6) * 1.5 : 0;
+			double wave = Theme.textMoves() ? Math.sin(Util.getMillis() / 350.0 + i * 0.6) * 1.5 : 0;
 			int letterWidth = Theme.width(letter);
 
 			if (size > 0.01f) {

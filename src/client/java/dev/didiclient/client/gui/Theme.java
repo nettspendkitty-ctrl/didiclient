@@ -19,6 +19,11 @@ public final class Theme {
 	public static final int CREAM = 0xFFFAF9F5;
 	public static final int INK = 0xFF1F1E1D;
 
+	/** In layout units, and units per millisecond. */
+	private static final int WAVE_GAP = 280;
+	private static final int WAVE_LENGTH = 34;
+	private static final float WAVE_SPEED = 0.09f;
+
 	/** How far each corner row is cut in, by corner radius. */
 	private static final int[][] CORNERS = {{}, {1}, {2, 1}, {3, 1, 1}, {4, 2, 1, 1}};
 	private static final Anim CREAM_MODE = new Anim(0);
@@ -165,15 +170,20 @@ public final class Theme {
 		return bounds == null ? 1 : Math.min(1, 11f / Math.max(1, bounds.height()));
 	}
 
-	public static void text(GuiGraphicsExtractor g, String text, int x, int y, int color) {
-		scaledText(g, text, x, y, 1, color);
+	static boolean textMoves() {
+		return Modules.ANIMATED_TEXT.enabled() && Modules.ANIMATIONS.enabled();
 	}
 
-	private static void scaledText(GuiGraphicsExtractor g, String text, int x, int y, float squeeze, int color) {
+	/** Text that stays still, for whoever moves it around themselves. */
+	public static void text(GuiGraphicsExtractor g, String text, int x, int y, int color) {
+		scaledText(g, text, x, y, 1, color, false);
+	}
+
+	private static void scaledText(GuiGraphicsExtractor g, String text, int x, int y, float squeeze, int color, boolean waving) {
 		float size = fontSize();
 		float scale = size * squeeze;
 
-		if (scale == 1) {
+		if (scale == 1 && !waving) {
 			g.text(Minecraft.getInstance().font, text, x, y, color, false);
 			return;
 		}
@@ -182,14 +192,61 @@ public final class Theme {
 		// Letters stand on a line 7 below y. Squeezed text moves up a little to stay centred with its neighbours.
 		g.pose().translate(x, y + 7 * (1 - size) + 3.5f * size * (1 - squeeze));
 		g.pose().scale(scale);
-		g.text(Minecraft.getInstance().font, text, 0, 0, color, false);
+		if (waving) wave(g, text, x + y * 0.6f, color);
+		else g.text(Minecraft.getInstance().font, text, 0, 0, color, false);
 		g.pose().popMatrix();
+	}
+
+	/**
+	 * A wave rolls across the screen, and letters hop and light up while it passes. The rest of the text is drawn
+	 * in one go, because every separate letter costs time.
+	 */
+	private static void wave(GuiGraphicsExtractor g, String text, float start, int color) {
+		var font = Minecraft.getInstance().font;
+		float crest = Util.getMillis() % 1_000_000_000L * WAVE_SPEED % WAVE_GAP;
+		float first = Math.floorMod((int) (crest - start), WAVE_GAP);
+
+		// The wave is somewhere else right now.
+		if (first - WAVE_LENGTH > font.width(text)) {
+			g.text(font, text, 0, 0, color, false);
+			return;
+		}
+
+		// Hops are whole real pixels, so the letters stay sharp.
+		float pixel = 1 / Math.max(0.01f, g.pose().m11() * Minecraft.getInstance().getWindow().getGuiScale());
+		int resting = 0;
+
+		for (int i = 0; i < text.length(); ) {
+			int next = text.offsetByCodePoints(i, 1);
+			float behind = first - font.width(text.substring(0, i));
+
+			if (behind > 0 && behind < WAVE_LENGTH) {
+				if (resting < i) g.text(font, text.substring(resting, i), font.width(text.substring(0, resting)), 0, color, false);
+				float height = (float) Math.sin(behind / WAVE_LENGTH * Math.PI);
+				// Dark text is on a bright button or on cream, where a lighter colour would be hard to read.
+				int lit = brightness(color) < 90 ? color : mix(color, accentLight, height);
+				g.pose().pushMatrix();
+				g.pose().translate(font.width(text.substring(0, i)), -Math.round(height * 2 / pixel) * pixel);
+				g.text(font, text.substring(i, next), 0, 0, lit, false);
+				g.pose().popMatrix();
+				resting = next;
+			}
+
+			i = next;
+		}
+
+		if (resting < text.length()) g.text(font, text.substring(resting), font.width(text.substring(0, resting)), 0, color, false);
+	}
+
+	private static int brightness(int color) {
+		return ((color >> 16 & 0xFF) * 3 + (color >> 8 & 0xFF) * 6 + (color & 0xFF)) / 10;
 	}
 
 	/** Text that shrinks if it has to. Fonts from texture packs can be much wider than Minecraft's own. */
 	public static void fitted(GuiGraphicsExtractor g, String text, int x, int y, int maxWidth, int color) {
 		int width = width(text);
-		scaledText(g, text, x, y, width <= maxWidth ? 1 : maxWidth / (float) width, color);
+		scaledText(g, text, x, y, width <= maxWidth ? 1 : maxWidth / (float) width, color,
+				textMoves());
 	}
 
 	public static void centered(GuiGraphicsExtractor g, String text, int centerX, int y, int maxWidth, int color) {
