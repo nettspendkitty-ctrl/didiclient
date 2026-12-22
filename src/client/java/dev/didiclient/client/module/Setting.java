@@ -1,5 +1,7 @@
 package dev.didiclient.client.module;
 
+import java.util.List;
+
 /** One adjustable value shown when a module's card is opened in the menu. */
 public sealed interface Setting {
 	String name();
@@ -16,6 +18,37 @@ public sealed interface Setting {
 		@Override
 		public String name() {
 			return this.name;
+		}
+	}
+
+	/** One pick out of a short list. */
+	final class Choice implements Setting {
+		private final String name;
+		public final List<String> options;
+		private volatile int index;
+
+		public Choice(String name, String... options) {
+			this.name = name;
+			this.options = List.of(options);
+		}
+
+		@Override
+		public String name() {
+			return this.name;
+		}
+
+		public String get() {
+			return this.options.get(this.index);
+		}
+
+		/** Ignores names that are not in the list, such as from another version's config. */
+		public void set(String option) {
+			int found = this.options.indexOf(option);
+			if (found >= 0) this.index = found;
+		}
+
+		public void step(int by) {
+			this.index = Math.floorMod(this.index + by, this.options.size());
 		}
 	}
 

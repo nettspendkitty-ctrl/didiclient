@@ -58,6 +58,13 @@ public class GuiTest implements FabricClientGameTest {
 
 		this.testVanillaScreens(context);
 
+		for (String style : Modules.FONT_STYLE.options) {
+			context.runOnClient(_ -> Modules.FONT_STYLE.set(style));
+			this.show(context, "font_" + style.toLowerCase(), () -> new OptionsScreen(new DidiTitleScreen(), Minecraft.getInstance().options));
+		}
+
+		context.runOnClient(_ -> Modules.FONT_STYLE.set("Minecraft"));
+
 		try (TestSingleplayerContext world = context.worldBuilder().create()) {
 			world.getConnection().waitForChunksRender();
 			context.takeScreenshot("hud");
@@ -161,15 +168,56 @@ public class GuiTest implements FabricClientGameTest {
 	private void testMenuInput(ClientGameTestContext context) {
 		this.click(context, 50, 86); // Theme category
 		this.pause(context, 600);
-		this.click(context, 333, 174); // "+" on Auto scale
+		this.click(context, 333, 38); // "+" on Font
 		this.pause(context, 600);
+
+		for (String style : Modules.FONT_STYLE.options) {
+			check(Modules.FONT_STYLE.get().equals(style), "font should be " + style);
+			this.pause(context, 200);
+			context.takeScreenshot("font_" + style.toLowerCase());
+			this.click(context, 350, 60); // Next font
+		}
+
+		this.click(context, 280, 60); // Previous, from the first round to the last
+		check(Modules.FONT_STYLE.get().equals("Uniform"), "the left arrow should go back");
+		context.runOnClient(client -> {
+			int uniform = client.font.width("Hello there");
+			Modules.FONT_EVERYWHERE.value = false;
+			check(client.font.width("Hello there") != uniform, "the game's own font should be back");
+			Modules.FONT_EVERYWHERE.value = true;
+			Modules.FONT_STYLE.set("Rounded");
+			Config.save();
+			Modules.FONT_STYLE.set("Minecraft");
+			Config.load();
+			check(Modules.FONT_STYLE.get().equals("Rounded"), "font should survive a save and load");
+			Modules.FONT_STYLE.set("Minecraft");
+		});
+
+		this.click(context, 333, 38);
+		this.pause(context, 600);
+		this.click(context, 333, 198); // "+" on Auto scale, the last card, which scrolls into view
+		this.pause(context, 1000);
 		context.takeScreenshot("menu_theme");
 
-		// The slider track runs from x = 283 to 363, and its card is the fifth.
-		this.drag(context, 343, 188, 323, 188);
+		// The slider track runs from x = 283 to 363, in the row at the bottom of the list.
+		this.drag(context, 343, 206, 323, 206);
 		int size = Modules.MENU_SIZE.get();
 		check(size >= 60 && size <= 65, "slider should be near the middle, was " + size);
 		Modules.MENU_SIZE.set(75);
+
+		this.click(context, 50, 68); // Buddy category
+		this.pause(context, 600);
+		this.click(context, 333, 102); // "+" on Buddy cursor
+		this.pause(context, 600);
+
+		for (int x : new int[] {283, 306, 363}) {
+			this.drag(context, 320, 124, x, 124);
+			this.pause(context, 1200);
+			context.takeScreenshot("cursor_size_" + Modules.CURSOR_SIZE.get());
+		}
+
+		check(Modules.CURSOR_SIZE.get() == 8, "cursor slider should reach the end, was " + Modules.CURSOR_SIZE.get());
+		Modules.CURSOR_SIZE.set(2);
 	}
 
 	/** Animations run on real time, not on ticks. */

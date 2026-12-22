@@ -4,6 +4,7 @@ import dev.didiclient.client.module.Modules;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
+import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 
 /** The palette (terracotta, cream, warm charcoal) and the shapes shared by every screen. */
@@ -94,15 +95,19 @@ public final class Theme {
 	}
 
 	public static void text(GuiGraphicsExtractor g, String text, int x, int y, int color) {
-		g.text(Minecraft.getInstance().font, text, x, y, color, false);
+		g.text(Minecraft.getInstance().font, styled(text), x, y, color, false);
 	}
 
 	public static void centered(GuiGraphicsExtractor g, String text, int centerX, int y, int color) {
 		text(g, text, centerX - width(text) / 2, y, color);
 	}
 
+	private static Component styled(String text) {
+		return Component.literal(text).withStyle(style -> style.withFont(Fonts.current()));
+	}
+
 	public static int width(String text) {
-		return Minecraft.getInstance().font.width(text);
+		return Minecraft.getInstance().font.width(styled(text));
 	}
 
 	/** A switch whose knob is {@code on} (0 to 1) of the way across. */

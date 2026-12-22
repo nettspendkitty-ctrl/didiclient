@@ -36,13 +36,14 @@ public final class BuddyCursor {
 		showing = false;
 	}
 
-	/** Resizes the cursor after the window has changed size. */
+	/** Resizes the cursor after the window or the size setting has changed. */
 	public static void update() {
 		if (showing && scale != wantedScale()) select();
 	}
 
 	private static int wantedScale() {
-		return Math.clamp(Math.round(Minecraft.getInstance().getWindow().getScreenHeight() / 540f), 2, 4);
+		int fitted = Math.clamp(Math.round(Minecraft.getInstance().getWindow().getScreenHeight() / 540f), 2, 4);
+		return fitted + Modules.CURSOR_SIZE.get() - 2;
 	}
 
 	private static boolean show() {

@@ -124,6 +124,20 @@ public class MenuScreen extends Screen {
 		this.scroll = Math.clamp(this.scroll, 0.0, Math.max(0, this.contentHeight() - this.listH()));
 	}
 
+	/** Scrolls along while a card opens, so its settings do not end up below the edge. */
+	private void revealExpanded() {
+		if (this.expanded == null || this.open(this.expanded).get() == 1) return;
+		int bottom = 0;
+
+		for (Module module : modules()) {
+			bottom += this.cardHeight(module);
+			if (module == this.expanded) break;
+			bottom += GAP;
+		}
+
+		this.scroll = Math.max(this.scroll, bottom - this.listH());
+	}
+
 	private int categoryY(int index) {
 		return 60 + index * 18;
 	}
@@ -146,6 +160,7 @@ public class MenuScreen extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		super.extractRenderState(g, mouseX, mouseY, delta);
 		if (this.opened == 0) this.opened = this.listed = Util.getMillis();
+		this.revealExpanded();
 		this.clampScroll();
 		this.shownScroll.to((float) this.scroll, 18);
 
@@ -254,6 +269,16 @@ public class MenuScreen extends Screen {
 
 			switch (setting) {
 				case Setting.Toggle toggle -> Theme.toggle(g, x + w - 28, rowY + 1, this.anim(toggle).to(toggle.value, 16));
+				case Setting.Choice choice -> {
+					int left = this.choiceX();
+					int right = x + w - 9;
+					boolean over = mouseY >= rowY && mouseY < rowY + ROW && mouseX >= left && mouseX < right && this.inList(mouseX, mouseY);
+					boolean back = mouseX < (left + right) / 2;
+					Theme.box(g, left, rowY + 1, right - left, 13, 3, Theme.track());
+					arrow(g, left + 5, rowY + 7, 1, over && back ? Theme.ACCENT : Theme.text());
+					arrow(g, right - 6, rowY + 7, -1, over && !back ? Theme.ACCENT : Theme.text());
+					Theme.centered(g, choice.get(), (left + right) / 2, rowY + 4, Theme.text());
+				}
 				case Setting.Slider slider -> {
 					int trackX = this.trackX();
 					int trackW = this.trackW();
@@ -271,6 +296,17 @@ public class MenuScreen extends Screen {
 		}
 
 		g.disableScissor();
+	}
+
+	/** A small triangle with its tip at x, opening towards {@code direction}. */
+	private static void arrow(GuiGraphicsExtractor g, int x, int y, int direction, int color) {
+		for (int i = 0; i < 3; i++) {
+			g.fill(x + i * direction, y - i, x + i * direction + 1, y + i + 1, color);
+		}
+	}
+
+	private int choiceX() {
+		return this.listX() + this.listW() - 9 - 100;
 	}
 
 	private int trackW() {
@@ -352,6 +388,9 @@ public class MenuScreen extends Screen {
 
 		switch (module.settings.get(index)) {
 			case Setting.Toggle toggle -> toggle.value = !toggle.value;
+			case Setting.Choice choice -> {
+				if (mx >= this.choiceX()) choice.step(mx < this.choiceX() + 50 ? -1 : 1);
+			}
 			case Setting.Slider slider -> {
 				if (mx < this.trackX() - 4) return;
 				this.dragging = slider;
