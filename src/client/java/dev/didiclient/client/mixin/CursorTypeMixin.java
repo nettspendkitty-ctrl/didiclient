@@ -17,6 +17,8 @@ abstract class CursorTypeMixin {
 
 		if ((self == CursorType.DEFAULT || self == CursorTypes.ARROW || self == CursorTypes.POINTING_HAND) && BuddyCursor.select()) {
 			ci.cancel();
+		} else {
+			BuddyCursor.hidden();
 		}
 	}
 }

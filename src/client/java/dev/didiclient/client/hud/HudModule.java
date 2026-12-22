@@ -1,10 +1,8 @@
 package dev.didiclient.client.hud;
 
 import com.google.gson.JsonObject;
-import dev.didiclient.client.gui.Theme;
 import dev.didiclient.client.module.Category;
 import dev.didiclient.client.module.Module;
-import dev.didiclient.client.module.Modules;
 import dev.didiclient.client.module.Setting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
@@ -15,7 +13,7 @@ public abstract class HudModule extends Module {
 	private double fy;
 
 	protected HudModule(String id, String name, String description, boolean enabled, double fx, double fy, Setting... settings) {
-		super(id, name, description, Category.HUD, enabled, settings);
+		super(id, name, description, Category.BUDDY, enabled, settings);
 		this.fx = fx;
 		this.fy = fy;
 	}
@@ -41,13 +39,6 @@ public abstract class HudModule extends Module {
 
 	public void renderAt(GuiGraphicsExtractor g) {
 		this.render(g, this.x(g.guiWidth()), this.y(g.guiHeight()));
-	}
-
-	/** A HUD panel in the theme's colours, or nothing when panels are switched off. */
-	protected static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
-		if (Modules.HUD_PANELS.enabled()) {
-			Theme.box(g, x, y, w, h, 2, Theme.withAlpha(color, Modules.PANEL_OPACITY.get() / 100f));
-		}
 	}
 
 	@Override

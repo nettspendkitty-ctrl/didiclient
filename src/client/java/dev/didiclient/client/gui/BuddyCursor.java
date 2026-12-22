@@ -4,6 +4,7 @@ import dev.didiclient.client.DidiClient;
 import dev.didiclient.client.module.Modules;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import net.minecraft.client.Minecraft;
 import org.lwjgl.sdl.SDLError;
 import org.lwjgl.sdl.SDLMouse;
 import org.lwjgl.sdl.SDLPixels;
@@ -13,15 +14,12 @@ import org.lwjgl.system.MemoryUtil;
 
 /** A real system cursor shaped like the buddy, so it moves with no lag. */
 public final class BuddyCursor {
-	private static final int SCALE = 2;
 	private static final int BORDER = 2;
-	private static final int WIDTH = Buddy.WIDTH * SCALE + BORDER * 2;
-	private static final int HEIGHT = Buddy.HEIGHT * SCALE + BORDER * 2;
-	/** The click point is the top-left corner of the head, like the tip of an arrow. */
-	private static final int HOT_X = 3 * SCALE + 1;
-	private static final int HOT_Y = 1;
 
 	private static long handle;
+	/** Real pixels per buddy pixel in the current cursor. */
+	private static int scale;
+	private static boolean showing;
 	private static boolean failed;
 
 	private BuddyCursor() {
@@ -29,35 +27,64 @@ public final class BuddyCursor {
 
 	/** Shows the buddy cursor. Returns false when it is switched off or the system refuses it. */
 	public static boolean select() {
-		if (!Modules.BUDDY_CURSOR.enabled() || failed) return false;
-		if (handle == 0) handle = create();
+		showing = Modules.BUDDY_CURSOR.enabled() && !failed && show();
+		return showing;
+	}
 
-		if (handle == 0) {
-			failed = true;
-			DidiClient.LOGGER.warn("Could not create the buddy cursor: {}", SDLError.SDL_GetError());
-			return false;
+	/** Another cursor has taken over, such as the one for typing. */
+	public static void hidden() {
+		showing = false;
+	}
+
+	/** Resizes the cursor after the window has changed size. */
+	public static void update() {
+		if (showing && scale != wantedScale()) select();
+	}
+
+	private static int wantedScale() {
+		return Math.clamp(Math.round(Minecraft.getInstance().getWindow().getScreenHeight() / 540f), 2, 4);
+	}
+
+	private static boolean show() {
+		long old = handle;
+
+		if (handle == 0 || scale != wantedScale()) {
+			scale = wantedScale();
+			handle = create();
+
+			if (handle == 0) {
+				failed = true;
+				DidiClient.LOGGER.warn("Could not create the buddy cursor: {}", SDLError.SDL_GetError());
+				if (old != 0) SDLMouse.SDL_DestroyCursor(old);
+				return false;
+			}
 		}
 
-		return SDLMouse.SDL_SetCursor(handle);
+		boolean shown = SDLMouse.SDL_SetCursor(handle);
+		if (old != 0 && old != handle) SDLMouse.SDL_DestroyCursor(old);
+		return shown;
 	}
 
 	private static long create() {
-		ByteBuffer pixels = MemoryUtil.memAlloc(WIDTH * HEIGHT * 4);
+		int width = Buddy.WIDTH * scale + BORDER * 2;
+		int height = Buddy.HEIGHT * scale + BORDER * 2;
+		ByteBuffer pixels = MemoryUtil.memAlloc(width * height * 4);
 
 		try {
 			pixels.order(ByteOrder.nativeOrder());
 
-			for (int y = 0; y < HEIGHT; y++) {
-				for (int x = 0; x < WIDTH; x++) {
-					pixels.putInt((y * WIDTH + x) * 4, pixel(x - BORDER, y - BORDER));
+			for (int y = 0; y < height; y++) {
+				for (int x = 0; x < width; x++) {
+					pixels.putInt((y * width + x) * 4, pixel(x - BORDER, y - BORDER));
 				}
 			}
 
-			SDL_Surface surface = SDLSurface.SDL_CreateSurfaceFrom(WIDTH, HEIGHT, SDLPixels.SDL_PIXELFORMAT_ARGB8888, pixels, WIDTH * 4);
+			SDL_Surface surface = SDLSurface.SDL_CreateSurfaceFrom(width, height, SDLPixels.SDL_PIXELFORMAT_ARGB8888, pixels, width * 4);
 			if (surface == null) return 0;
 
 			try {
-				return SDLMouse.SDL_CreateColorCursor(surface, HOT_X, HOT_Y);
+				// The click point is the top-left corner of the head, like the tip of an arrow.
+				return SDLMouse.SDL_CreateColorCursor(surface, 3 * scale + 1, 1);
 			} finally {
 				SDLSurface.SDL_DestroySurface(surface);
 			}
@@ -68,8 +95,8 @@ public final class BuddyCursor {
 
 	private static int pixel(int x, int y) {
 		if (solid(x, y)) {
-			int column = x / SCALE;
-			boolean eye = y / (SCALE * 2) == 1 && (column == Buddy.LEFT_EYE || column == Buddy.RIGHT_EYE);
+			int column = x / scale;
+			boolean eye = y / (scale * 2) == 1 && (column == Buddy.LEFT_EYE || column == Buddy.RIGHT_EYE);
 			return eye ? Theme.INK : Theme.ACCENT;
 		}
 
@@ -84,8 +111,8 @@ public final class BuddyCursor {
 	}
 
 	private static boolean solid(int x, int y) {
-		if (x < 0 || y < 0 || x >= Buddy.WIDTH * SCALE || y >= Buddy.HEIGHT * SCALE) return false;
-		int row = y / (SCALE * 2);
-		return (row < Buddy.BODY.length ? Buddy.BODY[row] : Buddy.LEGS).charAt(x / SCALE) == '#';
+		if (x < 0 || y < 0 || x >= Buddy.WIDTH * scale || y >= Buddy.HEIGHT * scale) return false;
+		int row = y / (scale * 2);
+		return (row < Buddy.BODY.length ? Buddy.BODY[row] : Buddy.LEGS).charAt(x / scale) == '#';
 	}
 }

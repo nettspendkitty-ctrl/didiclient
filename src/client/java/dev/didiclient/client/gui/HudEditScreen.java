@@ -10,7 +10,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-/** Drag the enabled HUD modules around the screen. */
+/** Drag the enabled HUD buddy around the screen. */
 public class HudEditScreen extends Screen {
 	private final Screen parent;
 	private HudModule dragging;
@@ -18,7 +18,7 @@ public class HudEditScreen extends Screen {
 	private double grabY;
 
 	public HudEditScreen(Screen parent) {
-		super(Component.literal("Move HUD"));
+		super(Component.literal("Move buddy"));
 		this.parent = parent;
 	}
 
@@ -39,7 +39,7 @@ public class HudEditScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		super.extractRenderState(g, mouseX, mouseY, delta);
-		String hint = "Drag to move. Esc to go back.";
+		String hint = "Drag the buddy. Esc to go back.";
 		int w = Theme.width(hint) + 16;
 		Theme.box(g, (this.width - w) / 2, 8, w, 16, 2, Theme.background());
 		Theme.centered(g, hint, this.width / 2, 12, Theme.text());

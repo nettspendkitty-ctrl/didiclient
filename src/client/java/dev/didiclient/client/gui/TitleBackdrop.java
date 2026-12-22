@@ -9,7 +9,16 @@ public final class TitleBackdrop {
 	private TitleBackdrop() {
 	}
 
-	public static void draw(GuiGraphicsExtractor g, int width, int height) {
+	/** Fills a screen of this many GUI units, at the title screen's scale. */
+	public static void draw(GuiGraphicsExtractor g, int screenWidth, int screenHeight) {
+		float scale = DidiTitleScreen.scale();
+		g.pose().pushMatrix();
+		g.pose().scale(scale);
+		drawScaled(g, (int) Math.ceil(screenWidth / scale), (int) Math.ceil(screenHeight / scale));
+		g.pose().popMatrix();
+	}
+
+	private static void drawScaled(GuiGraphicsExtractor g, int width, int height) {
 				g.fillGradient(0, 0, width, height, Theme.pick(0xFF1F1E1D, 0xFFFAF9F5), Theme.pick(0xFF5A3426, 0xFFF2D5C4));
 		long time = Modules.ANIMATIONS.enabled() ? Util.getMillis() : 0;
 

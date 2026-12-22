@@ -1,10 +1,11 @@
 # Didi Client
 
-A client-side Fabric mod for Minecraft 26.3: a mod menu, a movable HUD and a custom title screen.
+A client-side Fabric mod for Minecraft 26.3: a mod menu, a movable HUD buddy and a custom title screen.
 
 - **Right Shift** opens the menu. Click a card to toggle it, and `+` (or right click) for its settings.
-- **Move HUD** in the menu lets you drag HUD elements around.
-- Clicks shoot out little buddies, and the mouse pointer is one too. Both can be switched off under Theme.
+- **Move buddy** in the menu lets you drag the HUD buddy around.
+- Clicks shoot out little buddies, and the mouse pointer is one too. Both can be switched off under Buddy.
+- Menus size themselves to the window. Theme > Auto scale has the size slider; switch it off to follow Minecraft's GUI Scale.
 - Settings are saved in `config/didiclient.json`.
 
 Needs Java 25, Fabric Loader and Fabric API.

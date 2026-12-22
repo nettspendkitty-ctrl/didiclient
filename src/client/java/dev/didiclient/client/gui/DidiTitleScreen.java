@@ -17,20 +17,35 @@ public class DidiTitleScreen extends TitleScreen {
 	private static final int BUTTON_W = 160;
 	private static final int BUTTON_H = 20;
 
+	/** GUI units per layout unit. Everything here, buttons included, is placed in layout units. */
+	private float scale = 1;
 	private long opened;
 	private long hopped;
 
+	static float scale() {
+		return Scale.fit(300, 214, 75);
+	}
+
+	private int layoutWidth() {
+		return (int) (this.width / this.scale);
+	}
+
+	private int layoutHeight() {
+		return (int) (this.height / this.scale);
+	}
+
 	private int buddyX() {
-		return (this.width - Buddy.WIDTH * 4) / 2;
+		return (this.layoutWidth() - Buddy.WIDTH * 4) / 2;
 	}
 
 	private int buddyY() {
-		return Math.max(12, this.height / 2 - 98);
+		return Math.max(10, this.layoutHeight() / 2 - 98);
 	}
 
 	@Override
 	protected void init() {
-		int x = (this.width - BUTTON_W) / 2;
+		this.scale = scale();
+		int x = (this.layoutWidth() - BUTTON_W) / 2;
 		int y = this.buddyY() + 78;
 		int half = (BUTTON_W - 4) / 2;
 		int step = BUTTON_H + 4;
@@ -68,6 +83,14 @@ public class DidiTitleScreen extends TitleScreen {
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+		if (this.scale != scale()) this.rebuildWidgets();
+		g.pose().pushMatrix();
+		g.pose().scale(this.scale);
+		this.extractLayout(g, (int) (mouseX / this.scale), (int) (mouseY / this.scale), delta);
+		g.pose().popMatrix();
+	}
+
+	private void extractLayout(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		long opened = this.opened();
 		int index = 0;
 
@@ -76,7 +99,7 @@ public class DidiTitleScreen extends TitleScreen {
 			if (!(child instanceof FlatButton button)) continue;
 			float slide = 1 - Anim.overshoot(Anim.progress(opened, 350 + index * 70, 450));
 			g.pose().pushMatrix();
-			g.pose().translate((index % 2 == 0 ? -1 : 1) * slide * this.width, 0);
+			g.pose().translate((index % 2 == 0 ? -1 : 1) * slide * this.layoutWidth(), 0);
 			button.extractRenderState(g, mouseX, mouseY, delta);
 			g.pose().popMatrix();
 			index++;
@@ -91,14 +114,14 @@ public class DidiTitleScreen extends TitleScreen {
 		this.title(g, opened);
 
 		String copyright = "Copyright Mojang AB";
-		Theme.text(g, "Minecraft " + SharedConstants.getCurrentVersion().name(), 4, this.height - 11, Theme.CREAM);
-		Theme.text(g, copyright, this.width - Theme.width(copyright) - 4, this.height - 11, Theme.CREAM);
+		Theme.text(g, "Minecraft " + SharedConstants.getCurrentVersion().name(), 4, this.layoutHeight() - 11, Theme.CREAM);
+		Theme.text(g, copyright, this.layoutWidth() - Theme.width(copyright) - 4, this.layoutHeight() - 11, Theme.CREAM);
 	}
 
 	/** Each letter pops in on its own, then rides a slow wave. */
 	private void title(GuiGraphicsExtractor g, long opened) {
 		String title = "Didi Client";
-		float x = this.width / 2f - Theme.width(title);
+		float x = this.layoutWidth() / 2f - Theme.width(title);
 
 		for (int i = 0; i < title.length(); i++) {
 			String letter = title.substring(i, i + 1);
@@ -122,7 +145,9 @@ public class DidiTitleScreen extends TitleScreen {
 
 	/** Poke the buddy and it hops. */
 	@Override
-	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+	public boolean mouseClicked(MouseButtonEvent screenEvent, boolean doubleClick) {
+		MouseButtonEvent event = new MouseButtonEvent(screenEvent.x() / this.scale, screenEvent.y() / this.scale, screenEvent.buttonInfo());
+
 		if (Theme.inside(event.x(), event.y(), this.buddyX(), this.buddyY(), Buddy.WIDTH * 4, Buddy.HEIGHT * 4)) {
 			this.hopped = Util.getMillis();
 			return true;

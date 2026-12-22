@@ -6,6 +6,7 @@ import dev.didiclient.client.gui.BuddyBurst;
 import dev.didiclient.client.gui.DidiTitleScreen;
 import dev.didiclient.client.gui.HudEditScreen;
 import dev.didiclient.client.gui.MenuScreen;
+import dev.didiclient.client.gui.Scale;
 import dev.didiclient.client.hud.HudModule;
 import dev.didiclient.client.module.Module;
 import dev.didiclient.client.module.Modules;
@@ -23,11 +24,23 @@ public class GuiTest implements FabricClientGameTest {
 		context.takeScreenshot("title_entering");
 		this.pause(context, 1500);
 		context.takeScreenshot("title");
-		this.click(context, 60, 100);
+		this.clickPixel(context, 120, 200);
 		check(context.computeOnClient(_ -> BuddyBurst.count()) == Modules.CLICK_AMOUNT.get(), "a click should shoot buddies");
 		this.pause(context, 150);
 		context.takeScreenshot("title_burst");
 
+		for (int[] size : new int[][] {{640, 480}, {854, 480}, {1280, 720}, {1200, 500}, {320, 240}}) {
+			for (int guiScale : new int[] {0, 1, 2}) {
+				// GUI Scale 0 is "auto"; use that round to try our own scaling switched off.
+				if (guiScale == 0) context.runOnClient(_ -> Modules.AUTO_SCALE.toggle());
+				this.testSize(context, size[0], size[1], guiScale);
+				if (guiScale == 0) context.runOnClient(_ -> Modules.AUTO_SCALE.toggle());
+			}
+		}
+
+		context.runOnClient(client -> client.options.guiScale().set(0));
+		context.getInput().resizeWindow(854, 480);
+		context.waitTicks(2);
 		context.setScreen(() -> new MenuScreen(new DidiTitleScreen()));
 		this.pause(context, 900);
 		context.takeScreenshot("menu_from_title");
@@ -59,26 +72,46 @@ public class GuiTest implements FabricClientGameTest {
 		}
 	}
 
-	/** Positions are in GUI pixels, for the default 427x240 test window (GUI scale 2). */
-	private void testMenuInput(ClientGameTestContext context) {
-		Module fps = module("fps");
-		boolean before = fps.enabled();
-		this.click(context, 380, 78);
-		check(fps.enabled() != before, "clicking a card should toggle it");
-		this.click(context, 380, 78);
-		check(fps.enabled() == before, "clicking again should toggle it back");
+	/** Clicks through the title screen and the menu in one window size, at one GUI Scale option. */
+	private void testSize(ClientGameTestContext context, int width, int height, int guiScale) {
+		String name = width + "x" + height + "_gui" + guiScale;
+		context.getInput().resizeWindow(width, height);
+		context.runOnClient(client -> client.options.guiScale().set(guiScale));
+		context.waitTicks(2);
+		context.setScreen(DidiTitleScreen::new);
+		this.pause(context, 1300);
+		context.takeScreenshot("title_" + name);
 
-		this.click(context, 75, 94); // Theme category
+		// The "Didi Client" button, found through its real position.
+		float titleScale = context.computeOnClient(client -> Scale.fit(300, 214, 75) * client.getWindow().getGuiScale());
+		int layoutHeight = (int) (height / titleScale);
+		int buttonY = Math.max(10, layoutHeight / 2 - 98) + 78 + 48 + 10;
+		check((buttonY + 34) * titleScale <= height, "title buttons should fit in " + name);
+		this.clickPixel(context, width / 2, Math.round(buttonY * titleScale));
+		check(context.computeOnClient(client -> client.gui.screen() instanceof MenuScreen), "title button missed in " + name);
+
+		this.pause(context, 500);
+		Module burst = module("click_buddies");
+		boolean before = burst.enabled();
+		this.click(context, 366, 78);
+		check(burst.enabled() != before, "menu click missed in " + name);
+		this.click(context, 366, 78);
+		context.getInput().setCursorPos(0, 0);
+		context.takeScreenshot("menu_" + name);
+	}
+
+	private void testMenuInput(ClientGameTestContext context) {
+		this.click(context, 50, 86); // Theme category
 		this.pause(context, 600);
-		this.click(context, 356, 110); // "+" on Click buddies
+		this.click(context, 333, 142); // "+" on Auto scale
 		this.pause(context, 600);
 		context.takeScreenshot("menu_theme");
 
-		// The slider track runs from x = 306 to 386.
-		this.drag(context, 380, 132, 346, 132);
-		int amount = Modules.CLICK_AMOUNT.get();
-		check(amount >= 10 && amount <= 11, "slider should be in the middle, was " + amount);
-		Modules.CLICK_AMOUNT.set(8);
+		// The slider track runs from x = 283 to 363, and its card is the fourth.
+		this.drag(context, 343, 156, 323, 156);
+		int size = Modules.MENU_SIZE.get();
+		check(size >= 60 && size <= 65, "slider should be near the middle, was " + size);
+		Modules.MENU_SIZE.set(75);
 	}
 
 	/** Animations run on real time, not on ticks. */
@@ -88,33 +121,54 @@ public class GuiTest implements FabricClientGameTest {
 	}
 
 	private void testHudDrag(ClientGameTestContext context) {
-		HudModule fps = (HudModule) module("fps");
-		this.drag(context, 10, 10, 210, 60);
-		int[] moved = context.computeOnClient(_ -> new int[] {fps.x(427), fps.y(240)});
-		check(Math.abs(moved[0] - 204) <= 2 && Math.abs(moved[1] - 54) <= 2,
+		HudModule buddy = (HudModule) module("buddy");
+		int[] start = context.computeOnClient(_ -> new int[] {buddy.x(427), buddy.y(240)});
+		this.dragPixels(context, start[0] * 2 + 20, start[1] * 2 + 20, 420, 120);
+		int[] moved = context.computeOnClient(_ -> new int[] {buddy.x(427), buddy.y(240)});
+		check(Math.abs(moved[0] - 200) <= 2 && Math.abs(moved[1] - 50) <= 2,
 				"dragged to " + moved[0] + ", " + moved[1]);
 
 		context.runOnClient(_ -> {
 			Config.save();
-			fps.moveTo(0, 0, 427, 240);
+			buddy.moveTo(0, 0, 427, 240);
 			Config.load();
-			check(Math.abs(fps.x(427) - moved[0]) <= 1, "position should survive a save and load");
+			check(Math.abs(buddy.x(427) - moved[0]) <= 1, "position should survive a save and load");
+		});
+	}
+
+	/** From menu layout units to window pixels; the menu is always centred. */
+	private int[] pixel(ClientGameTestContext context, int x, int y) {
+		return context.computeOnClient(client -> {
+			var window = client.getWindow();
+			float scale = Scale.fit(390, 236, Modules.MENU_SIZE.get()) * window.getGuiScale();
+			return new int[] {Math.round(window.getWidth() / 2f + (x - 190) * scale), Math.round(window.getHeight() / 2f + (y - 113) * scale)};
 		});
 	}
 
 	private void click(ClientGameTestContext context, int x, int y) {
-		context.getInput().setCursorPos(x * 2, y * 2);
+		int[] pixel = this.pixel(context, x, y);
+		this.clickPixel(context, pixel[0], pixel[1]);
+	}
+
+	private void clickPixel(ClientGameTestContext context, int x, int y) {
+		context.getInput().setCursorPos(x, y);
 		context.waitTick();
 		context.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTick();
 	}
 
 	private void drag(ClientGameTestContext context, int x1, int y1, int x2, int y2) {
-		context.getInput().setCursorPos(x1 * 2, y1 * 2);
+		int[] from = this.pixel(context, x1, y1);
+		int[] to = this.pixel(context, x2, y2);
+		this.dragPixels(context, from[0], from[1], to[0], to[1]);
+	}
+
+	private void dragPixels(ClientGameTestContext context, int x1, int y1, int x2, int y2) {
+		context.getInput().setCursorPos(x1, y1);
 		context.waitTick();
 		context.getInput().holdMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTick();
-		context.getInput().setCursorPos(x2 * 2, y2 * 2);
+		context.getInput().setCursorPos(x2, y2);
 		context.waitTicks(2);
 		context.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_LEFT);
 		context.waitTick();

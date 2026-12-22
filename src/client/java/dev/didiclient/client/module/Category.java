@@ -1,7 +1,7 @@
 package dev.didiclient.client.module;
 
 public enum Category {
-	HUD("HUD"),
+	BUDDY("Buddy"),
 	THEME("Theme");
 
 	public final String title;

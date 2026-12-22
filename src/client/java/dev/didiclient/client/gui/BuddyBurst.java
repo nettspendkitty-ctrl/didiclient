@@ -20,7 +20,7 @@ public final class BuddyBurst {
 	}
 
 	/** Everything about a flight is fixed at launch, so its position only depends on its age. */
-	private record Flying(float x, float y, float vx, float vy, float spin, float size, int color, long born, float life) {
+	private record Flying(float x, float y, float vx, float vy, float spin, float size, float unit, int color, long born, float life) {
 	}
 
 	public static void register() {
@@ -28,7 +28,10 @@ public final class BuddyBurst {
 			ScreenMouseEvents.beforeMouseClick(screen).register((_, event) -> {
 				if (Modules.CLICK_BUDDIES.enabled()) spawn(event.x(), event.y(), Modules.CLICK_AMOUNT.get());
 			});
-			ScreenEvents.afterExtract(screen).register((_, graphics, _, _, _) -> draw(graphics));
+			ScreenEvents.afterExtract(screen).register((_, graphics, _, _, _) -> {
+				draw(graphics);
+				BuddyCursor.update();
+			});
 		});
 	}
 
@@ -39,9 +42,10 @@ public final class BuddyBurst {
 			// Spread evenly around the circle with some wobble, thrown slightly upwards.
 			double angle = (i + random.nextDouble(0.8)) / count * Math.PI * 2;
 			double speed = random.nextDouble(70, 170);
+			float unit = Scale.unit();
 			FLYING.add(new Flying((float) x, (float) y,
 					(float) (Math.cos(angle) * speed), (float) (Math.sin(angle) * speed) - 90,
-					(float) random.nextDouble(-7, 7), (float) random.nextDouble(0.5, 1.1),
+					(float) random.nextDouble(-7, 7), (float) random.nextDouble(0.5, 1.1), unit,
 					COLORS[random.nextInt(COLORS.length)], Util.getMillis(), (float) random.nextDouble(0.7, 1.2)));
 		}
 	}
@@ -61,9 +65,10 @@ public final class BuddyBurst {
 			// Pops in fast, then shrinks away at the end.
 			float size = buddy.size * Math.min(1, age * 14) * Math.min(1, (buddy.life - age) * 4);
 			g.pose().pushMatrix();
-			g.pose().translate(buddy.x + buddy.vx * age, buddy.y + buddy.vy * age + GRAVITY * age * age / 2);
+			g.pose().translate(buddy.x + buddy.vx * age * buddy.unit,
+					buddy.y + (buddy.vy * age + GRAVITY * age * age / 2) * buddy.unit);
 			g.pose().rotate(buddy.spin * age);
-			g.pose().scale(size);
+			g.pose().scale(size * buddy.unit);
 			Buddy.drawCentered(g, buddy.color);
 			g.pose().popMatrix();
 		}

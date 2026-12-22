@@ -17,6 +17,8 @@ import net.minecraft.util.Util;
 
 /** The mod menu: categories on the left, module cards on the right. */
 public class MenuScreen extends Screen {
+	static final int WIDTH = 380;
+	static final int HEIGHT = 226;
 	private static final int SIDEBAR = 92;
 	private static final int CARD = 28;
 	private static final int ROW = 16;
@@ -25,12 +27,13 @@ public class MenuScreen extends Screen {
 	private static final int HEADER = 24;
 
 	/** Remembered while the game runs, so the menu reopens where it was left. */
-	private static Category category = Category.HUD;
+	private static Category category = Category.BUDDY;
 
 	private final Screen parent;
 	private Module expanded;
 	private Setting.Slider dragging;
 	private double scroll;
+	private int size;
 	private long opened;
 	private long listed;
 	private long hopped;
@@ -44,36 +47,49 @@ public class MenuScreen extends Screen {
 		this.parent = parent;
 	}
 
-	private int w() {
-		return Math.min(380, this.width - 16);
+	/** GUI units per layout unit. The menu is laid out at a fixed size and scaled to suit the window. */
+	private float scale() {
+		// Wait for the size slider to be let go, or the menu would resize under the mouse.
+		if (this.dragging != Modules.MENU_SIZE) this.size = Modules.MENU_SIZE.get();
+		return Scale.fit(WIDTH + 10, HEIGHT + 10, this.size);
 	}
 
-	private int h() {
-		return Math.min(226, this.height - 16);
+	/** Where the layout starts, on a whole pixel so the edges stay sharp. */
+	private float originX() {
+		return this.origin(this.width, WIDTH);
 	}
 
-	private int left() {
-		return (this.width - this.w()) / 2;
+	private float originY() {
+		return this.origin(this.height, HEIGHT);
 	}
 
-	private int top() {
-		return (this.height - this.h()) / 2;
+	private float origin(int available, int needed) {
+		int guiScale = this.minecraft.getWindow().getGuiScale();
+		return Math.round((available - needed * this.scale()) / 2 * guiScale) / (float) guiScale;
+	}
+
+	private double layoutX(double screenX) {
+		return (screenX - this.originX()) / this.scale();
+	}
+
+	private double layoutY(double screenY) {
+		return (screenY - this.originY()) / this.scale();
 	}
 
 	private int listX() {
-		return this.left() + SIDEBAR + PAD;
+		return SIDEBAR + PAD;
 	}
 
 	private int listY() {
-		return this.top() + HEADER;
+		return HEADER;
 	}
 
 	private int listW() {
-		return this.w() - SIDEBAR - PAD * 2;
+		return WIDTH - SIDEBAR - PAD * 2;
 	}
 
 	private int listH() {
-		return this.h() - HEADER - PAD;
+		return HEIGHT - HEADER - PAD;
 	}
 
 	private static List<Module> modules() {
@@ -101,7 +117,7 @@ public class MenuScreen extends Screen {
 	}
 
 	private int buddyX() {
-		return this.left() + (SIDEBAR - Buddy.WIDTH * 2) / 2;
+		return (SIDEBAR - Buddy.WIDTH * 2) / 2;
 	}
 
 	private void clampScroll() {
@@ -109,11 +125,11 @@ public class MenuScreen extends Screen {
 	}
 
 	private int categoryY(int index) {
-		return this.top() + 60 + index * 18;
+		return 60 + index * 18;
 	}
 
 	private int editY() {
-		return this.top() + this.h() - PAD - 16;
+		return HEIGHT - PAD - 16;
 	}
 
 	@Override
@@ -134,23 +150,28 @@ public class MenuScreen extends Screen {
 		this.shownScroll.to((float) this.scroll, 18);
 
 		// The whole menu pops open from its centre.
-		float size = 0.7f + 0.3f * Anim.overshoot(Anim.progress(this.opened, 0, 280));
+		float pop = 0.7f + 0.3f * Anim.overshoot(Anim.progress(this.opened, 0, 280));
+		float scale = this.scale();
 		g.pose().pushMatrix();
-		g.pose().translate(this.width / 2f, this.height / 2f);
-		g.pose().scale(size);
-		g.pose().translate(-this.width / 2f, -this.height / 2f);
+		g.pose().translate(this.originX(), this.originY());
+		g.pose().scale(scale);
+		g.pose().translate(WIDTH / 2f, HEIGHT / 2f);
+		g.pose().scale(pop);
+		g.pose().translate(-WIDTH / 2f, -HEIGHT / 2f);
+		this.extractLayout(g, (int) Math.floor(this.layoutX(mouseX)), (int) Math.floor(this.layoutY(mouseY)));
+		g.pose().popMatrix();
+	}
 
-		int left = this.left();
-		int top = this.top();
-		Theme.shadow(g, left, top, this.w(), this.h());
-		Theme.box(g, left - 1, top - 1, this.w() + 2, this.h() + 2, 4, Theme.ACCENT);
-		Theme.box(g, left, top, this.w(), this.h(), 4, Theme.background());
-		Theme.box(g, left, top, SIDEBAR, this.h(), 4, Theme.sidebar());
-		this.sidebar(g, left, top, mouseX, mouseY);
+	private void extractLayout(GuiGraphicsExtractor g, int mouseX, int mouseY) {
+		Theme.shadow(g, 0, 0, WIDTH, HEIGHT);
+		Theme.box(g, -1, -1, WIDTH + 2, HEIGHT + 2, 4, Theme.ACCENT);
+		Theme.box(g, 0, 0, WIDTH, HEIGHT, 4, Theme.background());
+		Theme.box(g, 0, 0, SIDEBAR, HEIGHT, 4, Theme.sidebar());
+		this.sidebar(g, mouseX, mouseY);
 
-		Theme.text(g, category.title, this.listX(), top + 9, Theme.text());
+		Theme.text(g, category.title, this.listX(), 9, Theme.text());
 		String count = modules().stream().filter(Module::enabled).count() + " of " + modules().size() + " on";
-		Theme.text(g, count, this.listX() + this.listW() - Theme.width(count), top + 9, Theme.muted());
+		Theme.text(g, count, this.listX() + this.listW() - Theme.width(count), 9, Theme.muted());
 
 		g.enableScissor(this.listX(), this.listY(), this.listX() + this.listW(), this.listY() + this.listH());
 		int y = this.firstCardY();
@@ -168,29 +189,28 @@ public class MenuScreen extends Screen {
 
 		g.disableScissor();
 		this.scrollbar(g);
-		g.pose().popMatrix();
 	}
 
-	private void sidebar(GuiGraphicsExtractor g, int left, int top, int mouseX, int mouseY) {
+	private void sidebar(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		float hop = Anim.progress(this.hopped, 0, 400);
-		Buddy.drawWatching(g, this.buddyX(), top + 12 - Math.round(4 * hop * (1 - hop) * 10), 2, mouseX, mouseY);
-		Theme.centered(g, "Didi Client", left + SIDEBAR / 2, top + 40, Theme.text());
+		Buddy.drawWatching(g, this.buddyX(), 12 - Math.round(4 * hop * (1 - hop) * 10), 2, mouseX, mouseY);
+		Theme.centered(g, "Didi Client", SIDEBAR / 2, 40, Theme.text());
 
 		// One highlight slides between the categories.
 		int highlight = Math.round(this.selected.to(category.ordinal(), 16) * 18);
-		Theme.box(g, left + 6, this.categoryY(0) + highlight, SIDEBAR - 12, 16, 3, Theme.ACCENT);
+		Theme.box(g, 6, this.categoryY(0) + highlight, SIDEBAR - 12, 16, 3, Theme.ACCENT);
 
 		for (Category entry : Category.values()) {
 			int y = this.categoryY(entry.ordinal());
 			float near = 1 - Math.min(1, Math.abs(this.selected.get() - entry.ordinal()));
-			float hover = this.anim(entry).to(Theme.inside(mouseX, mouseY, left + 6, y, SIDEBAR - 12, 16), 16);
-			Theme.text(g, entry.title, left + 13 + Math.round(hover * 3), y + 4, Theme.mix(Theme.text(), Theme.INK, near));
+			float hover = this.anim(entry).to(Theme.inside(mouseX, mouseY, 6, y, SIDEBAR - 12, 16), 16);
+			Theme.text(g, entry.title, 13 + Math.round(hover * 3), y + 4, Theme.mix(Theme.text(), Theme.INK, near));
 		}
 
 		if (this.minecraft.level != null) {
-			float hover = this.anim("edit").to(Theme.inside(mouseX, mouseY, left + 6, this.editY(), SIDEBAR - 12, 16), 16);
-			Theme.box(g, left + 6, this.editY(), SIDEBAR - 12, 16, 3, Theme.mix(Theme.cardHover(), Theme.track(), hover));
-			Theme.centered(g, "Move HUD", left + SIDEBAR / 2, this.editY() + 4, Theme.text());
+			float hover = this.anim("edit").to(Theme.inside(mouseX, mouseY, 6, this.editY(), SIDEBAR - 12, 16), 16);
+			Theme.box(g, 6, this.editY(), SIDEBAR - 12, 16, 3, Theme.mix(Theme.cardHover(), Theme.track(), hover));
+			Theme.centered(g, "Move buddy", SIDEBAR / 2, this.editY() + 4, Theme.text());
 		}
 	}
 
@@ -272,16 +292,16 @@ public class MenuScreen extends Screen {
 	/** Left click switches a module; clicking the "+" or right clicking opens its settings. */
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		double mx = event.x();
-		double my = event.y();
+		double mx = this.layoutX(event.x());
+		double my = this.layoutY(event.y());
 
-		if (Theme.inside(mx, my, this.buddyX(), this.top() + 12, Buddy.WIDTH * 2, Buddy.HEIGHT * 2)) {
+		if (Theme.inside(mx, my, this.buddyX(), 12, Buddy.WIDTH * 2, Buddy.HEIGHT * 2)) {
 			this.hopped = Util.getMillis();
 			return true;
 		}
 
 		for (Category entry : Category.values()) {
-			if (Theme.inside(mx, my, this.left() + 6, this.categoryY(entry.ordinal()), SIDEBAR - 12, 16)) {
+			if (Theme.inside(mx, my, 6, this.categoryY(entry.ordinal()), SIDEBAR - 12, 16)) {
 				if (entry != category) this.listed = Util.getMillis();
 				Theme.clickSound();
 				category = entry;
@@ -291,7 +311,7 @@ public class MenuScreen extends Screen {
 			}
 		}
 
-		if (this.minecraft.level != null && Theme.inside(mx, my, this.left() + 6, this.editY(), SIDEBAR - 12, 16)) {
+		if (this.minecraft.level != null && Theme.inside(mx, my, 6, this.editY(), SIDEBAR - 12, 16)) {
 			this.minecraft.gui.setScreen(new HudEditScreen(this));
 			return true;
 		}
@@ -343,7 +363,7 @@ public class MenuScreen extends Screen {
 	@Override
 	public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
 		if (this.dragging == null) return super.mouseDragged(event, dx, dy);
-		this.drag(event.x());
+		this.drag(this.layoutX(event.x()));
 		return true;
 	}
 

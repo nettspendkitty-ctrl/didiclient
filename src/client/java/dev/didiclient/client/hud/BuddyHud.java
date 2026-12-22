@@ -14,7 +14,7 @@ public class BuddyHud extends HudModule {
 	}
 
 	private BuddyHud(Setting.Slider size) {
-		super("buddy", "Buddy", "A friend who walks when you do", true, 1, 1, size);
+		super("buddy", "HUD buddy", "A friend who walks when you do", true, 1, 1, size);
 		this.size = size;
 	}
 
