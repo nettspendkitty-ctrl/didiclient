@@ -6,6 +6,6 @@
 	"environment": "client",
 	"entrypoints": {
 		"client": ["dev.didiclient.test.FontTest"],
-		"fabric-client-gametest": ["dev.didiclient.test.FontTest", "dev.didiclient.test.GuiTest"]
+		"fabric-client-gametest": ["dev.didiclient.test.FontTest", "dev.didiclient.test.InventoryTest", "dev.didiclient.test.GuiTest"]
 	}
 }

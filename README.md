@@ -8,6 +8,7 @@ A client-side Fabric mod for Minecraft 26.3: a mod menu, a movable HUD buddy and
 - Minecraft's own menus wear the same theme. Theme > Themed menus switches that off.
 - Menus size themselves to the window. Theme > Auto scale has the size slider; switch it off to follow Minecraft's GUI Scale.
 - Every screen uses the font from your texture pack, if it has one. High resolution fonts are smoothed, and wide ones shrink to fit.
+- Inventories, chests and every other container wear the theme too, and so does the hotbar. Both have a switch under In game.
 - Buddy > Buddy cursor has the cursor size.
 - Settings are saved in `config/didiclient.json`.
 

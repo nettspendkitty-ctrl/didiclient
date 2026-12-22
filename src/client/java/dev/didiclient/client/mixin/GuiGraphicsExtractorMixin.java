@@ -1,27 +1,53 @@
 package dev.didiclient.client.mixin;
 
 import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import dev.didiclient.client.gui.HotbarSkin;
+import dev.didiclient.client.gui.InventorySkin;
 import dev.didiclient.client.gui.VanillaSkin;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Every other overload ends up in one of these two methods. */
+/** Every other overload ends up in one of these methods. */
 @Mixin(GuiGraphicsExtractor.class)
 abstract class GuiGraphicsExtractorMixin {
 	@Inject(method = "blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIII)V",
 			at = @At("HEAD"), cancellable = true)
 	private void didiclient$sprite(RenderPipeline pipeline, Identifier id, int x, int y, int w, int h, int color, CallbackInfo ci) {
-		if (VanillaSkin.sprite((GuiGraphicsExtractor) (Object) this, id, x, y, w, h, color)) ci.cancel();
+		GuiGraphicsExtractor self = (GuiGraphicsExtractor) (Object) this;
+
+		if (VanillaSkin.sprite(self, id, x, y, w, h, color) || InventorySkin.sprite(self, id, x, y, w, h, color)
+				|| HotbarSkin.sprite(self, id, x, y, w, h, color)) {
+			ci.cancel();
+		}
+	}
+
+	@Inject(method = "blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIIIIIIII)V",
+			at = @At("HEAD"), cancellable = true)
+	private void didiclient$spritePart(RenderPipeline pipeline, Identifier id, int spriteW, int spriteH, int u, int v,
+			int x, int y, int w, int h, int color, CallbackInfo ci) {
+		if (InventorySkin.spritePart((GuiGraphicsExtractor) (Object) this, id, spriteW, spriteH, u, v, x, y, w, h, color)) ci.cancel();
 	}
 
 	@Inject(method = "blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIIIIII)V",
 			at = @At("HEAD"), cancellable = true)
 	private void didiclient$texture(RenderPipeline pipeline, Identifier id, int x, int y, float u, float v, int w, int h,
 			int regionWidth, int regionHeight, int textureWidth, int textureHeight, int color, CallbackInfo ci) {
-		if (VanillaSkin.texture((GuiGraphicsExtractor) (Object) this, id, x, y, w, h)) ci.cancel();
+		GuiGraphicsExtractor self = (GuiGraphicsExtractor) (Object) this;
+
+		if (VanillaSkin.texture(self, id, x, y, w, h)
+				|| InventorySkin.texture(self, id, x, y, u, v, w, h, regionWidth, regionHeight, textureWidth, textureHeight, color)) {
+			ci.cancel();
+		}
+	}
+
+	@ModifyVariable(method = "text(Lnet/minecraft/client/gui/Font;Lnet/minecraft/util/FormattedCharSequence;IIIZ)V",
+			at = @At("HEAD"), argsOnly = true, ordinal = 2)
+	private int didiclient$label(int color) {
+		return InventorySkin.label(color);
 	}
 }

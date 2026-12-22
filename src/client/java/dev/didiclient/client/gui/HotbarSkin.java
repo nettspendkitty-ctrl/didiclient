@@ -1,0 +1,67 @@
+package dev.didiclient.client.gui;
+
+import dev.didiclient.client.module.Modules;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
+
+/** The hotbar: a dark tray, with a buddy hugging the slot in your hand. */
+public final class HotbarSkin {
+	private static final Anim SELECTED = new Anim(0);
+
+	private HotbarSkin() {
+	}
+
+	public static boolean sprite(GuiGraphicsExtractor g, Identifier id, int x, int y, int w, int h, int color) {
+		if (!Modules.HOTBAR.enabled() || !id.getNamespace().equals("minecraft")) return false;
+		float alpha = (color >>> 24) / 255f;
+
+		switch (id.getPath()) {
+			case "hud/hotbar" -> {
+				tray(g, x, y, w, alpha);
+				for (int slot = 0; slot < 9; slot++) slot(g, x + 2 + slot * 20, y + 2, alpha);
+			}
+			case "hud/hotbar_selection" -> selection(g, x, y, alpha);
+			// These pictures have a gap on the side of the hotbar, and an empty row on top.
+			case "hud/hotbar_offhand_left" -> offhand(g, x, y + 1, alpha);
+			case "hud/hotbar_offhand_right" -> offhand(g, x + 7, y + 1, alpha);
+			default -> {
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	private static void tray(GuiGraphicsExtractor g, int x, int y, int w, float alpha) {
+		Theme.box(g, x, y, w, 22, 3, Theme.withAlpha(Theme.background(), alpha * 0.85f));
+	}
+
+	private static void slot(GuiGraphicsExtractor g, int x, int y, float alpha) {
+		Theme.box(g, x, y, 18, 18, 2, Theme.withAlpha(Theme.pick(0x3F3D39, 0xCFCBBD), alpha * 0.8f));
+	}
+
+	private static void offhand(GuiGraphicsExtractor g, int x, int y, float alpha) {
+		tray(g, x, y, 22, alpha);
+		slot(g, x + 2, y + 2, alpha);
+	}
+
+	private static void selection(GuiGraphicsExtractor g, int x, int y, float alpha) {
+		// Measured from the middle of the screen, so resizing the window does not make it slide.
+		int middle = g.guiWidth() / 2;
+		x = middle + Math.round(SELECTED.to(x - middle, 28));
+		int body = Theme.withAlpha(Theme.ACCENT, alpha);
+		int inside = Theme.withAlpha(Theme.pick(0x55534E, 0xE3E0D3), alpha);
+		int eyes = Theme.withAlpha(Theme.INK, alpha);
+
+		g.fill(x - 2, y + 9, x, y + 14, body);
+		g.fill(x + 24, y + 9, x + 26, y + 14, body);
+		Theme.box(g, x, y, 24, 23, 2, body);
+		Theme.box(g, x + 3, y + 4, 18, 17, 1, inside);
+
+		// Blinks every few seconds.
+		int open = Modules.ANIMATIONS.enabled() && Util.getMillis() % 4000 < 130 ? 1 : 3;
+		g.fill(x + 6, y + 4 - open, x + 8, y + 4, eyes);
+		g.fill(x + 16, y + 4 - open, x + 18, y + 4, eyes);
+	}
+}

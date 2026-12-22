@@ -96,7 +96,7 @@ public final class VanillaSkin {
 		if (underline != 0) g.fill(x + 4, y + h - 2, x + w - 4, y + h - 1, fade(underline, alpha));
 	}
 
-	private static void framed(GuiGraphicsExtractor g, int x, int y, int w, int h, int fill, int frame, float alpha) {
+	static void framed(GuiGraphicsExtractor g, int x, int y, int w, int h, int fill, int frame, float alpha) {
 		Theme.box(g, x, y, w, h, 2, fade(frame, alpha));
 		Theme.box(g, x + 1, y + 1, w - 2, h - 2, 1, fade(fill, alpha));
 	}

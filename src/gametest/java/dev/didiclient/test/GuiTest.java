@@ -159,7 +159,7 @@ public class GuiTest implements FabricClientGameTest {
 	}
 
 	private void testMenuInput(ClientGameTestContext context) {
-		this.click(context, 50, 86); // Theme category
+		this.click(context, 50, 104); // Theme category
 		this.pause(context, 600);
 		this.click(context, 333, 174); // "+" on Auto scale
 		this.pause(context, 1000);
