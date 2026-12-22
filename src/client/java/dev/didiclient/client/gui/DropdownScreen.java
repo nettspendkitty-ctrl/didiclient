@@ -6,6 +6,7 @@ import dev.didiclient.client.Config;
 import dev.didiclient.client.module.Category;
 import dev.didiclient.client.module.Module;
 import dev.didiclient.client.module.Modules;
+import dev.didiclient.client.skyblock.SkyBlock;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.IdentityHashMap;
@@ -31,13 +32,16 @@ public class DropdownScreen extends Screen {
 	private static final class Panel {
 		final Category category;
 		int x;
-		int y = TOP;
+		int y;
 		boolean open = true;
 		double scroll;
 
 		Panel(Category category) {
 			this.category = category;
-			this.x = Math.round((category.ordinal() - Category.values().length / 2f) * (WIDTH + 8)) + 4;
+			// Three next to each other, with the dashboard on top of the first.
+			int column = Math.max(0, category.ordinal() - 1);
+			this.x = Math.round((column - 1.5f) * (WIDTH + 8)) + 4;
+			this.y = category == Category.BUDDY ? TOP + HEADER + Dashboard.SMALL_HEIGHT + 3 + 11 : TOP;
 		}
 
 		List<Module> modules() {
@@ -49,6 +53,7 @@ public class DropdownScreen extends Screen {
 	private static final List<Panel> PANELS = new ArrayList<>(Arrays.stream(Category.values()).map(Panel::new).toList());
 
 	private final Screen parent;
+	private final Dashboard dashboard = new Dashboard();
 	private final SettingRows rows = new SettingRows(true);
 	private final Map<Object, Anim> anims = new IdentityHashMap<>();
 	private Module expanded;
@@ -75,6 +80,9 @@ public class DropdownScreen extends Screen {
 	}
 
 	public static void read(JsonObject json) {
+		// Saved before there was a dashboard, which would now lie on top of the others.
+		if (!json.has(Category.DASHBOARD.name())) return;
+
 		for (Panel panel : PANELS) {
 			if (!(json.get(panel.category.name()) instanceof JsonObject saved)) continue;
 			panel.x = saved.get("x").getAsInt();
@@ -122,6 +130,7 @@ public class DropdownScreen extends Screen {
 	}
 
 	private int contentHeight(Panel panel) {
+		if (panel.category == Category.DASHBOARD) return Dashboard.SMALL_HEIGHT + 3;
 		return panel.modules().stream().mapToInt(module -> ROW + this.settingsHeight(module)).sum() + 3;
 	}
 
@@ -215,6 +224,10 @@ public class DropdownScreen extends Screen {
 		int rowY = y + HEADER + 2 - (int) Math.round(panel.scroll);
 		boolean inside = hovered && this.held == null && mouseY >= y + HEADER && mouseY < y + height;
 
+		if (panel.category == Category.DASHBOARD) {
+			this.dashboard.drawSmall(g, x, rowY, WIDTH, inside ? mouseX : -1, mouseY);
+		}
+
 		for (Module module : panel.modules()) {
 			this.row(g, module, x, rowY, inside && Theme.inside(mouseX, mouseY, x, rowY, WIDTH, ROW));
 			rowY += ROW + this.settingsHeight(module);
@@ -266,7 +279,8 @@ public class DropdownScreen extends Screen {
 		if (this.minecraft.level != null) this.barButton(g, "Move buddy", x + BAR_W - BUTTON - 2, y + 2, mouseX, mouseY);
 
 		Module module = hovered == null || this.held != null ? null : this.moduleAt(hovered, mouseY);
-		String text = module == null ? "Right click for settings, drag to move" : module.description;
+		String text = hovered != null && this.held == null && hovered.category == Category.DASHBOARD ? SkyBlock.place()
+				: module == null ? "Right click for settings, drag to move" : module.description;
 		Theme.centered(g, text, x + BAR_W / 2, y + 6, BAR_W - BUTTON * 2 - 16, module == null ? Theme.muted() : Theme.text());
 	}
 
@@ -329,6 +343,11 @@ public class DropdownScreen extends Screen {
 			this.moved = false;
 			this.grabX = mx - this.left(panel);
 			this.grabY = my - this.top(panel);
+			return true;
+		}
+
+		if (panel.category == Category.DASHBOARD) {
+			this.dashboard.clickSmall(mx, my, this.left(panel), this.top(panel) + HEADER + 2 - (int) Math.round(panel.scroll), WIDTH);
 			return true;
 		}
 

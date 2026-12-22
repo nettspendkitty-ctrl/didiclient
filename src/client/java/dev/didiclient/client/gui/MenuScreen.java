@@ -5,6 +5,7 @@ import dev.didiclient.client.Config;
 import dev.didiclient.client.module.Category;
 import dev.didiclient.client.module.Module;
 import dev.didiclient.client.module.Modules;
+import dev.didiclient.client.skyblock.SkyBlock;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -14,7 +15,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
-/** The mod menu: categories on the left, module cards on the right. */
+/** The mod menu: categories on the left, the dashboard or module cards on the right. */
 public class MenuScreen extends Screen {
 	static final int WIDTH = 380;
 	static final int HEIGHT = 226;
@@ -25,10 +26,11 @@ public class MenuScreen extends Screen {
 	private static final int HEADER = 24;
 
 	/** Remembered while the game runs, so the menu reopens where it was left. */
-	private static Category category = Category.BUDDY;
+	private static Category category = Category.DASHBOARD;
 
 	private final Screen parent;
 	private Module expanded;
+	private final Dashboard dashboard = new Dashboard();
 	private final SettingRows rows = new SettingRows(false);
 	private double scroll;
 	private int size;
@@ -207,12 +209,23 @@ public class MenuScreen extends Screen {
 		this.sidebar(g, mouseX, mouseY);
 
 		Theme.fitted(g, category.title, this.listX(), 9, this.listW() / 2 - 4, Theme.text());
-		String count = modules().stream().filter(module -> module.toggles && module.enabled()).count()
+		String count = category == Category.DASHBOARD ? SkyBlock.state() : modules().stream().filter(module -> module.toggles && module.enabled()).count()
 				+ " of " + modules().stream().filter(module -> module.toggles).count() + " on";
 		int countW = Math.min(Theme.width(count), this.listW() / 2);
 		Theme.fitted(g, count, this.listX() + this.listW() - countW, 9, countW, Theme.muted());
 
 		g.enableScissor(this.listX(), this.listY(), this.listX() + this.listW(), this.listY() + this.listH());
+
+		if (category == Category.DASHBOARD) {
+			float slide = 1 - Anim.easeOut(Anim.progress(this.listed, 60, 320));
+			g.pose().pushMatrix();
+			g.pose().translate(slide * this.listW(), 0);
+			this.dashboard.draw(g, this.listX(), this.listY(), this.listW(), this.listH(), mouseX, mouseY);
+			g.pose().popMatrix();
+			g.disableScissor();
+			return;
+		}
+
 		int y = this.firstCardY();
 		int index = 0;
 
@@ -332,6 +345,11 @@ public class MenuScreen extends Screen {
 		}
 
 		if (!this.inList(mx, my)) return super.mouseClicked(event, doubleClick);
+
+		if (category == Category.DASHBOARD) {
+			this.dashboard.click(mx, my, this.listX(), this.listY(), this.listW(), this.listH());
+			return true;
+		}
 
 		int y = this.firstCardY();
 

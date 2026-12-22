@@ -9,6 +9,7 @@ import dev.didiclient.client.gui.MenuScreen;
 import dev.didiclient.client.hud.HudModule;
 import dev.didiclient.client.module.Module;
 import dev.didiclient.client.module.Modules;
+import dev.didiclient.client.skyblock.SkyBlock;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
@@ -38,6 +39,7 @@ public class DidiClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		Config.load();
 		BuddyBurst.register();
+		SkyBlock.register();
 		// Minecraft only selects a cursor when it changes, so the first one is up to us.
 		ClientLifecycleEvents.CLIENT_STARTED.register(_ -> {
 			CursorType.DEFAULT.select();

@@ -138,6 +138,8 @@ public class GuiTest implements FabricClientGameTest {
 		check(context.computeOnClient(client -> client.gui.screen() instanceof MenuScreen), "title button missed in " + name);
 
 		this.pause(context, 500);
+		this.click(context, 50, 86); // Buddy category
+		this.pause(context, 500);
 		Module burst = module("click_buddies");
 		boolean before = burst.enabled();
 		this.click(context, 366, 78);
@@ -176,7 +178,7 @@ public class GuiTest implements FabricClientGameTest {
 	}
 
 	private void testMenuInput(ClientGameTestContext context) {
-		this.click(context, 50, 104); // Theme category
+		this.click(context, 50, 122); // Theme category
 		this.pause(context, 600);
 		this.click(context, 200, 102); // Sizes
 		this.pause(context, 1000);
@@ -187,7 +189,7 @@ public class GuiTest implements FabricClientGameTest {
 		check(Modules.MENU_SIZE.get() == 1, "slider should be in the middle, was " + Modules.MENU_SIZE.get());
 		Modules.MENU_SIZE.set(0);
 
-		this.click(context, 50, 68); // Buddy category
+		this.click(context, 50, 86); // Buddy category
 		this.pause(context, 600);
 		this.click(context, 333, 70); // "+" on Click buddies
 		this.pause(context, 600);

@@ -3,6 +3,7 @@
 A client-side Fabric mod for Minecraft 26.3: a mod menu, a movable HUD buddy and a custom title screen.
 
 - Type `/didi` in chat (or press **Right Shift**) to open the menu. Click a card to toggle it, and `+` (or right click) for its settings.
+- The first page is a dashboard for Hypixel SkyBlock: coins and skill XP per hour, your purse, a graph and the time to the next level. It reads the sidebar and the action bar. The clock stops after two minutes without income, and money you take out of the bank does not count.
 - **Move buddy** in the menu lets you drag the HUD buddy around.
 - Clicks shoot out little buddies, and the mouse pointer is one too. Both can be switched off under Buddy.
 - Minecraft's own menus wear the same theme. Theme > Themed menus switches that off.

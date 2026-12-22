@@ -54,7 +54,7 @@ public class ThemeTest implements FabricClientGameTest {
 				Modules.THEME.set(Modules.THEME.options.getLast());
 			});
 			context.waitTicks(3);
-			this.click(context, 213 - 190 + 50, 120 - 113 + 104); // Theme
+			this.click(context, 213 - 190 + 50, 120 - 113 + 122); // Theme
 			this.pause(context, 600);
 			this.click(context, 213 + 10, 120 - 113 + 38); // Color theme
 			this.pause(context, 700);
@@ -126,11 +126,11 @@ public class ThemeTest implements FabricClientGameTest {
 		this.pause(context, 900);
 		context.takeScreenshot("theme_dropdown");
 
-		// Panels start at x = 25, 153 and 281, with rows of 17 from y = 36.
+		// Panels start at x = 25, 153 and 281, with rows of 17 from y = 36. Buddy is under the dashboard, from y = 141.
 		boolean burst = Modules.CLICK_BUDDIES.enabled();
-		this.click(context, 60, 36 + 17 + 8);
+		this.click(context, 60, 141 + 17 + 8);
 		check(Modules.CLICK_BUDDIES.enabled() != burst, "a click should switch a module");
-		this.click(context, 60, 36 + 17 + 8);
+		this.click(context, 60, 141 + 17 + 8);
 
 		this.click(context, 261, 44); // The arrow on Inventory
 		context.getInput().setCursorPos(0, 0);
