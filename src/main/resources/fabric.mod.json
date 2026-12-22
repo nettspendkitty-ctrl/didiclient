@@ -1,0 +1,23 @@
+{
+	"schemaVersion": 1,
+	"id": "didiclient",
+	"version": "${version}",
+	"name": "Didi Client",
+	"description": "A cozy client-side mod menu, HUD and title screen with a little orange pixel buddy.",
+	"authors": ["nettspendkitty-ctrl"],
+	"license": "All-Rights-Reserved",
+	"icon": "assets/didiclient/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": ["dev.didiclient.client.DidiClient"]
+	},
+	"mixins": [
+		{ "config": "didiclient.client.mixins.json", "environment": "client" }
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

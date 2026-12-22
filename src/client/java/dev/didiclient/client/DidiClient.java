@@ -1,0 +1,53 @@
+package dev.didiclient.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.didiclient.client.gui.HudEditScreen;
+import dev.didiclient.client.gui.MenuScreen;
+import dev.didiclient.client.hud.HudModule;
+import dev.didiclient.client.module.Module;
+import dev.didiclient.client.module.Modules;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+public class DidiClient implements ClientModInitializer {
+	public static final String MOD_ID = "didiclient";
+	public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+	public static Identifier id(String path) {
+		return Identifier.fromNamespaceAndPath(MOD_ID, path);
+	}
+
+	@Override
+	public void onInitializeClient() {
+		Config.load();
+
+		KeyMapping openMenu = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+				"key.didiclient.open_menu",
+				InputConstants.Type.KEYBOARD,
+				InputConstants.KEY_RSHIFT,
+				KeyMapping.Category.register(id("main"))));
+
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			while (openMenu.consumeClick()) {
+				client.gui.setScreen(new MenuScreen(null));
+			}
+		});
+
+		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, id("hud"), (graphics, delta) -> {
+			// The editor draws the modules itself, so they can be dragged.
+			if (Minecraft.getInstance().gui.screen() instanceof HudEditScreen) return;
+
+			for (Module module : Modules.ALL) {
+				if (module instanceof HudModule hud && hud.enabled()) hud.renderAt(graphics);
+			}
+		});
+	}
+}
