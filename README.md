@@ -4,6 +4,7 @@ A client-side Fabric mod for Minecraft 26.3: a mod menu, a movable HUD and a cus
 
 - **Right Shift** opens the menu. Click a card to toggle it, and `+` (or right click) for its settings.
 - **Move HUD** in the menu lets you drag HUD elements around.
+- Clicks shoot out little buddies, and the mouse pointer is one too. Both can be switched off under Theme.
 - Settings are saved in `config/didiclient.json`.
 
 Needs Java 25, Fabric Loader and Fabric API.

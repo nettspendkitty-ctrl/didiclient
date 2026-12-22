@@ -6,11 +6,14 @@ import dev.didiclient.client.module.Category;
 import dev.didiclient.client.module.Module;
 import dev.didiclient.client.module.Modules;
 import dev.didiclient.client.module.Setting;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
 
 /** The mod menu: categories on the left, module cards on the right. */
 public class MenuScreen extends Screen {
@@ -28,6 +31,13 @@ public class MenuScreen extends Screen {
 	private Module expanded;
 	private Setting.Slider dragging;
 	private double scroll;
+	private long opened;
+	private long listed;
+	private long hopped;
+	private final Anim shownScroll = new Anim(0);
+	private final Anim selected = new Anim(category.ordinal());
+	/** Keyed by identity, so each control owns its animation. */
+	private final Map<Object, Anim> anims = new IdentityHashMap<>();
 
 	public MenuScreen(Screen parent) {
 		super(Component.literal("Didi Client"));
@@ -35,11 +45,11 @@ public class MenuScreen extends Screen {
 	}
 
 	private int w() {
-		return Math.min(360, this.width - 16);
+		return Math.min(380, this.width - 16);
 	}
 
 	private int h() {
-		return Math.min(220, this.height - 16);
+		return Math.min(226, this.height - 16);
 	}
 
 	private int left() {
@@ -71,16 +81,35 @@ public class MenuScreen extends Screen {
 	}
 
 	private int cardHeight(Module module) {
-		return module == this.expanded ? CARD + module.settings.size() * ROW + 4 : CARD;
+		return CARD + Math.round(this.open(module).to(module == this.expanded, 16) * (module.settings.size() * ROW + 4));
+	}
+
+	private Anim anim(Object key) {
+		return this.anims.computeIfAbsent(key, _ -> new Anim(0));
+	}
+
+	private Anim open(Module module) {
+		return this.anim(module.settings);
+	}
+
+	private int contentHeight() {
+		return modules().stream().mapToInt(module -> this.cardHeight(module) + GAP).sum() - GAP;
+	}
+
+	private int firstCardY() {
+		return this.listY() - Math.round(this.shownScroll.get());
+	}
+
+	private int buddyX() {
+		return this.left() + (SIDEBAR - Buddy.WIDTH * 2) / 2;
 	}
 
 	private void clampScroll() {
-		int content = modules().stream().mapToInt(module -> this.cardHeight(module) + GAP).sum() - GAP;
-		this.scroll = Math.clamp(this.scroll, 0.0, Math.max(0, content - this.listH()));
+		this.scroll = Math.clamp(this.scroll, 0.0, Math.max(0, this.contentHeight() - this.listH()));
 	}
 
 	private int categoryY(int index) {
-		return this.top() + 58 + index * 18;
+		return this.top() + 60 + index * 18;
 	}
 
 	private int editY() {
@@ -93,89 +122,135 @@ public class MenuScreen extends Screen {
 			TitleBackdrop.draw(g, this.width, this.height);
 		}
 
-		g.fill(0, 0, this.width, this.height, 0x80141413);
+		float shown = this.opened == 0 ? 0 : Anim.progress(this.opened, 0, 250);
+		g.fill(0, 0, this.width, this.height, Theme.withAlpha(0x141413, shown * 0.55f));
 	}
 
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		super.extractRenderState(g, mouseX, mouseY, delta);
+		if (this.opened == 0) this.opened = this.listed = Util.getMillis();
 		this.clampScroll();
+		this.shownScroll.to((float) this.scroll, 18);
+
+		// The whole menu pops open from its centre.
+		float size = 0.7f + 0.3f * Anim.overshoot(Anim.progress(this.opened, 0, 280));
+		g.pose().pushMatrix();
+		g.pose().translate(this.width / 2f, this.height / 2f);
+		g.pose().scale(size);
+		g.pose().translate(-this.width / 2f, -this.height / 2f);
+
 		int left = this.left();
 		int top = this.top();
-
-		Theme.box(g, left - 1, top - 1, this.w() + 2, this.h() + 2, Theme.ACCENT);
-		Theme.box(g, left, top, this.w(), this.h(), Theme.background());
-		Theme.box(g, left, top, SIDEBAR, this.h(), Theme.sidebar());
-
-		if (Modules.LOOK.enabled()) {
-			Buddy.draw(g, left + (SIDEBAR - Buddy.WIDTH * 2) / 2, top + 10, 2, false);
-		}
-
-		Theme.centered(g, "Didi Client", left + SIDEBAR / 2, top + 38, Theme.text());
-
-		for (Category entry : Category.values()) {
-			int y = this.categoryY(entry.ordinal());
-			boolean selected = entry == category;
-			boolean hover = Theme.inside(mouseX, mouseY, left + 6, y, SIDEBAR - 12, 16);
-			if (selected || hover) Theme.box(g, left + 6, y, SIDEBAR - 12, 16, selected ? Theme.ACCENT : Theme.cardHover());
-			Theme.text(g, entry.title, left + 13, y + 4, selected ? Theme.INK : Theme.text());
-		}
-
-		if (this.minecraft.level != null) {
-			boolean hover = Theme.inside(mouseX, mouseY, left + 6, this.editY(), SIDEBAR - 12, 16);
-			Theme.box(g, left + 6, this.editY(), SIDEBAR - 12, 16, hover ? Theme.track() : Theme.cardHover());
-			Theme.centered(g, "Move HUD", left + SIDEBAR / 2, this.editY() + 4, Theme.text());
-		}
+		Theme.shadow(g, left, top, this.w(), this.h());
+		Theme.box(g, left - 1, top - 1, this.w() + 2, this.h() + 2, 4, Theme.ACCENT);
+		Theme.box(g, left, top, this.w(), this.h(), 4, Theme.background());
+		Theme.box(g, left, top, SIDEBAR, this.h(), 4, Theme.sidebar());
+		this.sidebar(g, left, top, mouseX, mouseY);
 
 		Theme.text(g, category.title, this.listX(), top + 9, Theme.text());
+		String count = modules().stream().filter(Module::enabled).count() + " of " + modules().size() + " on";
+		Theme.text(g, count, this.listX() + this.listW() - Theme.width(count), top + 9, Theme.muted());
 
 		g.enableScissor(this.listX(), this.listY(), this.listX() + this.listW(), this.listY() + this.listH());
-		int y = this.listY() - (int) this.scroll;
+		int y = this.firstCardY();
+		int index = 0;
 
 		for (Module module : modules()) {
+			// Cards glide in from the right, one after another.
+			float slide = 1 - Anim.easeOut(Anim.progress(this.listed, 60 + index++ * 45, 320));
+			g.pose().pushMatrix();
+			g.pose().translate(slide * this.listW(), 0);
 			this.card(g, module, this.listX(), y, mouseX, mouseY);
+			g.pose().popMatrix();
 			y += this.cardHeight(module) + GAP;
 		}
 
 		g.disableScissor();
+		this.scrollbar(g);
+		g.pose().popMatrix();
+	}
+
+	private void sidebar(GuiGraphicsExtractor g, int left, int top, int mouseX, int mouseY) {
+		float hop = Anim.progress(this.hopped, 0, 400);
+		Buddy.drawWatching(g, this.buddyX(), top + 12 - Math.round(4 * hop * (1 - hop) * 10), 2, mouseX, mouseY);
+		Theme.centered(g, "Didi Client", left + SIDEBAR / 2, top + 40, Theme.text());
+
+		// One highlight slides between the categories.
+		int highlight = Math.round(this.selected.to(category.ordinal(), 16) * 18);
+		Theme.box(g, left + 6, this.categoryY(0) + highlight, SIDEBAR - 12, 16, 3, Theme.ACCENT);
+
+		for (Category entry : Category.values()) {
+			int y = this.categoryY(entry.ordinal());
+			float near = 1 - Math.min(1, Math.abs(this.selected.get() - entry.ordinal()));
+			float hover = this.anim(entry).to(Theme.inside(mouseX, mouseY, left + 6, y, SIDEBAR - 12, 16), 16);
+			Theme.text(g, entry.title, left + 13 + Math.round(hover * 3), y + 4, Theme.mix(Theme.text(), Theme.INK, near));
+		}
+
+		if (this.minecraft.level != null) {
+			float hover = this.anim("edit").to(Theme.inside(mouseX, mouseY, left + 6, this.editY(), SIDEBAR - 12, 16), 16);
+			Theme.box(g, left + 6, this.editY(), SIDEBAR - 12, 16, 3, Theme.mix(Theme.cardHover(), Theme.track(), hover));
+			Theme.centered(g, "Move HUD", left + SIDEBAR / 2, this.editY() + 4, Theme.text());
+		}
+	}
+
+	private void scrollbar(GuiGraphicsExtractor g) {
+		int content = this.contentHeight();
+		if (content <= this.listH()) return;
+		int height = Math.max(12, this.listH() * this.listH() / content);
+		int y = this.listY() + Math.round(this.shownScroll.get() / (content - this.listH()) * (this.listH() - height));
+		Theme.box(g, this.listX() + this.listW() + 3, y, 3, height, 1, Theme.track());
 	}
 
 	private void card(GuiGraphicsExtractor g, Module module, int x, int y, int mouseX, int mouseY) {
 		int w = this.listW();
-		boolean hover = this.inList(mouseX, mouseY) && Theme.inside(mouseX, mouseY, x, y, w, CARD);
-		Theme.box(g, x, y, w, this.cardHeight(module), hover ? Theme.cardHover() : Theme.card());
-		g.fill(x, y + 4, x + 2, y + CARD - 4, module.enabled() ? Theme.ACCENT : Theme.track());
-		Theme.text(g, module.name, x + 8, y + 5, Theme.text());
-		Theme.text(g, module.description, x + 8, y + 16, Theme.muted());
-		Theme.toggle(g, x + w - 26, y + 9, module.enabled());
+		int height = this.cardHeight(module);
+		float hover = this.anim(module).to(this.inList(mouseX, mouseY) && Theme.inside(mouseX, mouseY, x, y, w, CARD), 16);
+		float on = this.anim(module.id).to(module.enabled(), 16);
+		int text = x + 9 + Math.round(hover * 2);
+		Theme.box(g, x, y, w, height, 3, Theme.mix(Theme.card(), Theme.cardHover(), hover));
+		// The stripe grows to full height as the module switches on.
+		int stripe = Math.round(3 + on * 7);
+		g.fill(x + 2, y + CARD / 2 - stripe, x + 4, y + CARD / 2 + stripe, Theme.mix(Theme.track(), Theme.ACCENT, on));
+		Theme.text(g, module.name, text, y + 5, Theme.text());
+		Theme.text(g, module.description, text, y + 16, Theme.muted());
+		Theme.toggle(g, x + w - 28, y + 8, on);
 
-		if (!module.settings.isEmpty()) {
-			Theme.text(g, module == this.expanded ? "-" : "+", x + w - 38, y + 10, Theme.muted());
-		}
+		if (module.settings.isEmpty()) return;
 
-		if (module != this.expanded) return;
+		// The plus loses its upright bar as the card opens, leaving a minus.
+		int plusX = x + w - 39;
+		int upright = Math.round(3 * (1 - this.open(module).get()));
+		g.fill(plusX - 3, y + 13, plusX + 4, y + 14, Theme.muted());
+		g.fill(plusX, y + 13 - upright, plusX + 1, y + 13, Theme.muted());
+		g.fill(plusX, y + 14, plusX + 1, y + 14 + upright, Theme.muted());
 
+		if (height <= CARD) return;
+		g.enableScissor(x, y, x + w, y + height);
 		int rowY = y + CARD;
 
 		for (Setting setting : module.settings) {
-			Theme.text(g, setting.name(), x + 8, rowY + 4, Theme.text());
+			Theme.text(g, setting.name(), x + 9, rowY + 4, Theme.text());
 
 			switch (setting) {
-				case Setting.Toggle toggle -> Theme.toggle(g, x + w - 26, rowY + 3, toggle.value);
+				case Setting.Toggle toggle -> Theme.toggle(g, x + w - 28, rowY + 1, this.anim(toggle).to(toggle.value, 16));
 				case Setting.Slider slider -> {
 					int trackX = this.trackX();
 					int trackW = this.trackW();
-					int filled = Math.round(slider.fraction() * trackW);
+					int filled = Math.round(this.anim(slider).to(slider.fraction(), 24) * trackW);
+					int grow = slider == this.dragging ? 1 : 0;
 					String value = String.valueOf(slider.get());
-					Theme.text(g, value, trackX - 6 - Theme.width(value), rowY + 4, Theme.muted());
+					Theme.text(g, value, trackX - 8 - Theme.width(value), rowY + 4, Theme.muted());
 					g.fill(trackX, rowY + 7, trackX + trackW, rowY + 9, Theme.track());
 					g.fill(trackX, rowY + 7, trackX + filled, rowY + 9, Theme.ACCENT);
-					Theme.box(g, trackX + filled - 3, rowY + 4, 6, 8, Theme.ACCENT);
+					Theme.box(g, trackX + filled - 4 - grow, rowY + 4 - grow, 8 + grow * 2, 8 + grow * 2, 2, Theme.ACCENT);
 				}
 			}
 
 			rowY += ROW;
 		}
+
+		g.disableScissor();
 	}
 
 	private int trackW() {
@@ -200,8 +275,15 @@ public class MenuScreen extends Screen {
 		double mx = event.x();
 		double my = event.y();
 
+		if (Theme.inside(mx, my, this.buddyX(), this.top() + 12, Buddy.WIDTH * 2, Buddy.HEIGHT * 2)) {
+			this.hopped = Util.getMillis();
+			return true;
+		}
+
 		for (Category entry : Category.values()) {
 			if (Theme.inside(mx, my, this.left() + 6, this.categoryY(entry.ordinal()), SIDEBAR - 12, 16)) {
+				if (entry != category) this.listed = Util.getMillis();
+				Theme.clickSound();
 				category = entry;
 				this.expanded = null;
 				this.scroll = 0;
@@ -216,14 +298,16 @@ public class MenuScreen extends Screen {
 
 		if (!this.inList(mx, my)) return super.mouseClicked(event, doubleClick);
 
-		int y = this.listY() - (int) this.scroll;
+		int y = this.firstCardY();
 
 		for (Module module : modules()) {
 			int height = this.cardHeight(module);
 
 			if (my >= y && my < y + height) {
+				Theme.clickSound();
+
 				if (my < y + CARD) {
-					boolean settingsButton = Theme.inside(mx, my, this.listX() + this.listW() - 44, y, 16, CARD);
+					boolean settingsButton = Theme.inside(mx, my, this.listX() + this.listW() - 48, y, 18, CARD);
 
 					if (!module.settings.isEmpty() && (settingsButton || event.button() == InputConstants.MOUSE_BUTTON_RIGHT)) {
 						this.expanded = module == this.expanded ? null : module;

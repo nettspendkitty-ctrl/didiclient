@@ -1,7 +1,7 @@
 package dev.didiclient.client.module;
 
+import com.mojang.blaze3d.platform.cursor.CursorType;
 import dev.didiclient.client.hud.BuddyHud;
-import dev.didiclient.client.hud.KeystrokesHud;
 import dev.didiclient.client.hud.TextHud;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -14,18 +14,28 @@ public final class Modules {
 	private static final DateTimeFormatter CLOCK_24 = DateTimeFormatter.ofPattern("HH:mm");
 	private static final DateTimeFormatter CLOCK_12 = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH);
 
-	public static final Setting.Slider PANEL_OPACITY = new Setting.Slider("Panel opacity", 80, 0, 100, 5);
-	public static final Setting.Toggle LIGHT = new Setting.Toggle("Cream mode", false);
-	public static final Setting.Toggle ANIMATE = new Setting.Toggle("Animate buddy", true);
 	private static final Setting.Toggle HOUR_24 = new Setting.Toggle("24-hour clock", true);
+	public static final Setting.Slider PANEL_OPACITY = new Setting.Slider("Panel opacity", 80, 0, 100, 5);
+	public static final Setting.Slider CLICK_AMOUNT = new Setting.Slider("Buddies per click", 8, 1, 20, 1);
 
+	public static final Module CREAM_MODE = new Module("cream_mode", "Cream mode",
+			"A light version of the theme", Category.THEME, false);
+	public static final Module ANIMATIONS = new Module("animations", "Animations",
+			"Movement in menus and the buddy", Category.THEME, true);
+	public static final Module CLICK_BUDDIES = new Module("click_buddies", "Click buddies",
+			"Clicks shoot out little buddies", Category.THEME, true, CLICK_AMOUNT);
+	public static final Module BUDDY_CURSOR = new Module("buddy_cursor", "Buddy cursor",
+			"Your mouse pointer is a buddy", Category.THEME, true) {
+		@Override
+		public void toggle() {
+			super.toggle();
+			CursorType.DEFAULT.select();
+		}
+	};
 	public static final Module TITLE_SCREEN = new Module("title_screen", "Title screen",
-			"Replace the main menu with the buddy", Category.THEME, true);
+			"Use the buddy's main menu", Category.THEME, true);
 	public static final Module HUD_PANELS = new Module("hud_panels", "HUD panels",
 			"Draw a panel behind HUD text", Category.THEME, true, PANEL_OPACITY);
-	/** Always applies; its switch turns the buddy in the menu on and off. */
-	public static final Module LOOK = new Module("look", "Menu buddy",
-			"Show the buddy in this menu", Category.THEME, true, LIGHT, ANIMATE);
 
 	public static final List<Module> ALL = List.of(
 			new BuddyHud(),
@@ -39,8 +49,7 @@ public final class Modules {
 			}),
 			new TextHud("clock", "Clock", "The real-world time", false, 1, 0,
 					mc -> LocalTime.now().format(HOUR_24.value ? CLOCK_24 : CLOCK_12), HOUR_24),
-			new KeystrokesHud(),
-			TITLE_SCREEN, HUD_PANELS, LOOK);
+			CREAM_MODE, ANIMATIONS, CLICK_BUDDIES, BUDDY_CURSOR, TITLE_SCREEN, HUD_PANELS);
 
 	private Modules() {
 	}

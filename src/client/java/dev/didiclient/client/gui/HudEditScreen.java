@@ -41,7 +41,7 @@ public class HudEditScreen extends Screen {
 		super.extractRenderState(g, mouseX, mouseY, delta);
 		String hint = "Drag to move. Esc to go back.";
 		int w = Theme.width(hint) + 16;
-		Theme.box(g, (this.width - w) / 2, 8, w, 16, Theme.background());
+		Theme.box(g, (this.width - w) / 2, 8, w, 16, 2, Theme.background());
 		Theme.centered(g, hint, this.width / 2, 12, Theme.text());
 
 		for (HudModule module : modules()) {

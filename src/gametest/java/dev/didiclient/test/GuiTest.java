@@ -2,6 +2,7 @@ package dev.didiclient.test;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.didiclient.client.Config;
+import dev.didiclient.client.gui.BuddyBurst;
 import dev.didiclient.client.gui.DidiTitleScreen;
 import dev.didiclient.client.gui.HudEditScreen;
 import dev.didiclient.client.gui.MenuScreen;
@@ -17,11 +18,18 @@ public class GuiTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		context.waitForScreen(DidiTitleScreen.class);
-		context.waitTicks(20);
+		context.setScreen(DidiTitleScreen::new); // Replay the entrance now that loading is over.
+		this.pause(context, 550);
+		context.takeScreenshot("title_entering");
+		this.pause(context, 1500);
 		context.takeScreenshot("title");
+		this.click(context, 60, 100);
+		check(context.computeOnClient(_ -> BuddyBurst.count()) == Modules.CLICK_AMOUNT.get(), "a click should shoot buddies");
+		this.pause(context, 150);
+		context.takeScreenshot("title_burst");
 
 		context.setScreen(() -> new MenuScreen(new DidiTitleScreen()));
-		context.waitTicks(5);
+		this.pause(context, 900);
 		context.takeScreenshot("menu_from_title");
 		context.setScreen(DidiTitleScreen::new);
 
@@ -31,14 +39,17 @@ public class GuiTest implements FabricClientGameTest {
 
 			context.getInput().pressKey(InputConstants.KEY_RSHIFT);
 			context.waitForScreen(MenuScreen.class);
+			this.pause(context, 160);
+			context.takeScreenshot("menu_opening");
+			this.pause(context, 900);
 			context.takeScreenshot("menu");
 
 			this.testMenuInput(context);
 
-			context.runOnClient(_ -> Modules.LIGHT.value = true);
-			context.waitTick();
+			context.runOnClient(_ -> Modules.CREAM_MODE.toggle());
+			this.pause(context, 1000);
 			context.takeScreenshot("menu_cream");
-			context.runOnClient(_ -> Modules.LIGHT.value = false);
+			context.runOnClient(_ -> Modules.CREAM_MODE.toggle());
 
 			context.setScreen(() -> new HudEditScreen(null));
 			context.waitTick();
@@ -52,20 +63,28 @@ public class GuiTest implements FabricClientGameTest {
 	private void testMenuInput(ClientGameTestContext context) {
 		Module fps = module("fps");
 		boolean before = fps.enabled();
-		this.click(context, 380, 80);
+		this.click(context, 380, 78);
 		check(fps.enabled() != before, "clicking a card should toggle it");
-		this.click(context, 380, 80);
+		this.click(context, 380, 78);
 		check(fps.enabled() == before, "clicking again should toggle it back");
 
 		this.click(context, 75, 94); // Theme category
-		this.click(context, 349, 80); // "+" on HUD panels
+		this.pause(context, 600);
+		this.click(context, 356, 110); // "+" on Click buddies
+		this.pause(context, 600);
 		context.takeScreenshot("menu_theme");
 
-		// The slider track is 80 wide and runs from x = 296 to 376.
-		this.drag(context, 370, 104, 336, 104);
-		int opacity = Modules.PANEL_OPACITY.get();
-		check(opacity > 40 && opacity < 60, "slider should be near the middle, was " + opacity);
-		Modules.PANEL_OPACITY.set(80);
+		// The slider track runs from x = 306 to 386.
+		this.drag(context, 380, 132, 346, 132);
+		int amount = Modules.CLICK_AMOUNT.get();
+		check(amount >= 10 && amount <= 11, "slider should be in the middle, was " + amount);
+		Modules.CLICK_AMOUNT.set(8);
+	}
+
+	/** Animations run on real time, not on ticks. */
+	private void pause(ClientGameTestContext context, int millis) {
+		long end = System.currentTimeMillis() + millis;
+		while (System.currentTimeMillis() < end) context.waitTick();
 	}
 
 	private void testHudDrag(ClientGameTestContext context) {

@@ -1,5 +1,6 @@
 package dev.didiclient.client.gui;
 
+import dev.didiclient.client.module.Modules;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -7,12 +8,21 @@ import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
 
 /** The themed main menu. It is still a TitleScreen, so code that looks for one keeps working. */
 public class DidiTitleScreen extends TitleScreen {
 	private static final int BUTTON_W = 160;
 	private static final int BUTTON_H = 20;
+
+	private long opened;
+	private long hopped;
+
+	private int buddyX() {
+		return (this.width - Buddy.WIDTH * 4) / 2;
+	}
 
 	private int buddyY() {
 		return Math.max(12, this.height / 2 - 98);
@@ -45,22 +55,79 @@ public class DidiTitleScreen extends TitleScreen {
 	}
 
 	@Override
+	public void removed() {
+		super.removed();
+		this.opened = 0;
+	}
+
+	/** The entrance starts once the loading screen is out of the way. */
+	private long opened() {
+		if (this.opened == 0 || this.minecraft.gui.overlay() != null) this.opened = Util.getMillis();
+		return this.opened;
+	}
+
+	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+		long opened = this.opened();
+		int index = 0;
+
 		// Not calling super: TitleScreen would draw the vanilla logo and splash.
 		for (var child : this.children()) {
-			if (child instanceof FlatButton button) button.extractRenderState(g, mouseX, mouseY, delta);
+			if (!(child instanceof FlatButton button)) continue;
+			float slide = 1 - Anim.overshoot(Anim.progress(opened, 350 + index * 70, 450));
+			g.pose().pushMatrix();
+			g.pose().translate((index % 2 == 0 ? -1 : 1) * slide * this.width, 0);
+			button.extractRenderState(g, mouseX, mouseY, delta);
+			g.pose().popMatrix();
+			index++;
 		}
 
-		Buddy.draw(g, (this.width - Buddy.WIDTH * 4) / 2, this.buddyY(), 4, false);
-
-		g.pose().pushMatrix();
-		g.pose().translate(this.width / 2f, this.buddyY() + 50);
-		g.pose().scale(2);
-		Theme.centered(g, "Didi Client", 0, 0, Theme.text());
-		g.pose().popMatrix();
+		int buddyX = this.buddyX();
+		int buddyY = this.buddyY();
+		float drop = (1 - Anim.bounce(Anim.progress(opened, 0, 800))) * -(buddyY + 60);
+		float hop = Anim.progress(this.hopped, 0, 450);
+		float lift = -4 * hop * (1 - hop) * 22;
+		Buddy.drawWatching(g, buddyX, buddyY + Math.round(drop + lift), 4, mouseX, mouseY);
+		this.title(g, opened);
 
 		String copyright = "Copyright Mojang AB";
 		Theme.text(g, "Minecraft " + SharedConstants.getCurrentVersion().name(), 4, this.height - 11, Theme.CREAM);
 		Theme.text(g, copyright, this.width - Theme.width(copyright) - 4, this.height - 11, Theme.CREAM);
+	}
+
+	/** Each letter pops in on its own, then rides a slow wave. */
+	private void title(GuiGraphicsExtractor g, long opened) {
+		String title = "Didi Client";
+		float x = this.width / 2f - Theme.width(title);
+
+		for (int i = 0; i < title.length(); i++) {
+			String letter = title.substring(i, i + 1);
+			float size = 2 * Anim.overshoot(Anim.progress(opened, 250 + i * 35, 350));
+			double wave = Modules.ANIMATIONS.enabled() ? Math.sin(Util.getMillis() / 350.0 + i * 0.6) * 1.5 : 0;
+			int letterWidth = Theme.width(letter);
+
+			if (size > 0.01f) {
+				g.pose().pushMatrix();
+				g.pose().translate(x + letterWidth, this.buddyY() + 57 + (float) wave);
+				g.pose().scale(size);
+				g.pose().translate(-letterWidth / 2f, -4);
+				Theme.text(g, letter, 1, 1, 0x50000000);
+				Theme.text(g, letter, 0, 0, i < 4 ? Theme.ACCENT : Theme.text());
+				g.pose().popMatrix();
+			}
+
+			x += letterWidth * 2;
+		}
+	}
+
+	/** Poke the buddy and it hops. */
+	@Override
+	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+		if (Theme.inside(event.x(), event.y(), this.buddyX(), this.buddyY(), Buddy.WIDTH * 4, Buddy.HEIGHT * 4)) {
+			this.hopped = Util.getMillis();
+			return true;
+		}
+
+		return super.mouseClicked(event, doubleClick);
 	}
 }

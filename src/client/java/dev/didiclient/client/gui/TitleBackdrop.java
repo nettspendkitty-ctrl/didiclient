@@ -10,9 +10,8 @@ public final class TitleBackdrop {
 	}
 
 	public static void draw(GuiGraphicsExtractor g, int width, int height) {
-		boolean light = Modules.LIGHT.value;
-		g.fillGradient(0, 0, width, height, light ? 0xFFFAF9F5 : 0xFF1F1E1D, light ? 0xFFF2D5C4 : 0xFF5A3426);
-		long time = Modules.ANIMATE.value ? Util.getMillis() : 0;
+				g.fillGradient(0, 0, width, height, Theme.pick(0xFF1F1E1D, 0xFFFAF9F5), Theme.pick(0xFF5A3426, 0xFFF2D5C4));
+		long time = Modules.ANIMATIONS.enabled() ? Util.getMillis() : 0;
 
 		for (int i = 0; i < 60; i++) {
 			// Fixed pseudo-random spots, so the stars do not jump about between frames.
@@ -21,17 +20,34 @@ public final class TitleBackdrop {
 			int y = Math.floorMod(hash >>> 3, Math.max(1, height * 2 / 3));
 			float twinkle = 0.35f + 0.25f * (float) Math.sin(time / 700.0 + i);
 			int size = i % 7 == 0 ? 2 : 1;
-			g.fill(x, y, x + size, y + size, Theme.withAlpha(light ? Theme.ACCENT : Theme.CREAM, twinkle));
+			g.fill(x, y, x + size, y + size, Theme.withAlpha(Theme.pick(Theme.CREAM, Theme.ACCENT), twinkle));
 		}
 
-		hills(g, width, height, 34, 0.021, light ? 0xFFE5AE94 : 0xFF7A432F);
-		hills(g, width, height, 18, 0.034, light ? 0xFFD97757 : 0xFF3A2219);
+		hills(g, width, height, 34, 0.021, Theme.pick(0xFF7A432F, 0xFFE5AE94));
+		walker(g, width, height, 34, 0.021, time, 14, 0);
+		walker(g, width, height, 34, 0.021, time, 9, 0.55f);
+		hills(g, width, height, 18, 0.034, Theme.pick(0xFF3A2219, 0xFFC4623F));
+	}
+
+	private static int hill(int x, int base, double frequency) {
+		return base + (int) Math.round(Math.sin(x * frequency) * 2 + Math.sin(x * frequency * 0.37 + 1) * 2) * 4;
 	}
 
 	private static void hills(GuiGraphicsExtractor g, int width, int height, int base, double frequency, int color) {
 		for (int x = 0; x < width; x += 8) {
-			int hill = base + (int) Math.round(Math.sin(x * frequency) * 2 + Math.sin(x * frequency * 0.37 + 1) * 2) * 4;
-			g.fill(x, height - hill, x + 8, height, color);
+			g.fill(x, height - hill(x, base, frequency), x + 8, height, color);
 		}
+	}
+
+	/** A buddy strolling along the hills, hopping from step to step. */
+	private static void walker(GuiGraphicsExtractor g, int width, int height, int base, double frequency, long time, int speed, float offset) {
+		int x = (int) ((time * speed / 1000f + offset * width) % (width + Buddy.WIDTH * 2)) - Buddy.WIDTH;
+		int ground = 0;
+
+		for (int foot = Math.floorDiv(x + 4, 8) * 8; foot < x + 14; foot += 8) {
+			ground = Math.max(ground, hill(foot, base, frequency));
+		}
+
+		Buddy.draw(g, x, height - ground - Buddy.HEIGHT, 1, true);
 	}
 }

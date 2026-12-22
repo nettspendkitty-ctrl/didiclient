@@ -46,7 +46,7 @@ public abstract class HudModule extends Module {
 	/** A HUD panel in the theme's colours, or nothing when panels are switched off. */
 	protected static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
 		if (Modules.HUD_PANELS.enabled()) {
-			Theme.box(g, x, y, w, h, Theme.withAlpha(color, Modules.PANEL_OPACITY.get() / 100f));
+			Theme.box(g, x, y, w, h, 2, Theme.withAlpha(color, Modules.PANEL_OPACITY.get() / 100f));
 		}
 	}
 

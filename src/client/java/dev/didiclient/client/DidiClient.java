@@ -1,12 +1,15 @@
 package dev.didiclient.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.cursor.CursorType;
+import dev.didiclient.client.gui.BuddyBurst;
 import dev.didiclient.client.gui.HudEditScreen;
 import dev.didiclient.client.gui.MenuScreen;
 import dev.didiclient.client.hud.HudModule;
 import dev.didiclient.client.module.Module;
 import dev.didiclient.client.module.Modules;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -28,6 +31,9 @@ public class DidiClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		Config.load();
+		BuddyBurst.register();
+		// Minecraft only selects a cursor when it changes, so the first one is up to us.
+		ClientLifecycleEvents.CLIENT_STARTED.register(_ -> CursorType.DEFAULT.select());
 
 		KeyMapping openMenu = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 				"key.didiclient.open_menu",
