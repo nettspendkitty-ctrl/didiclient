@@ -10,7 +10,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 
-/** Drag the enabled HUD buddy around the screen. */
+/** Drag the buddy and the panels around the screen. */
 public class HudEditScreen extends Screen {
 	private final Screen parent;
 	private HudModule dragging;
@@ -18,13 +18,13 @@ public class HudEditScreen extends Screen {
 	private double grabY;
 
 	public HudEditScreen(Screen parent) {
-		super(Component.literal("Move buddy"));
+		super(Component.literal("Move HUD"));
 		this.parent = parent;
 	}
 
 	private static List<HudModule> modules() {
 		return Modules.ALL.stream().filter(Module::enabled)
-				.filter(HudModule.class::isInstance).map(HudModule.class::cast).toList();
+				.filter(HudModule.class::isInstance).map(HudModule.class::cast).filter(HudModule::visible).toList();
 	}
 
 	private boolean over(HudModule module, double mx, double my) {
@@ -39,17 +39,17 @@ public class HudEditScreen extends Screen {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		super.extractRenderState(g, mouseX, mouseY, delta);
-		String hint = "Drag the buddy. Esc to go back.";
-		int w = Math.min(Theme.width(hint) + 16, this.width - 8);
-		Theme.box(g, (this.width - w) / 2, 8, w, 16, 2, Theme.background());
-		Theme.centered(g, hint, this.width / 2, 12, w - 12, Theme.text());
-
 		for (HudModule module : modules()) {
 			boolean active = module == this.dragging || this.dragging == null && this.over(module, mouseX, mouseY);
 			g.outline(module.x(this.width) - 1, module.y(this.height) - 1, module.width() + 2, module.height() + 2,
 					active ? Theme.accent() : 0x80FAF9F5);
 			module.renderAt(g);
 		}
+
+		String hint = "Drag things around. Esc to go back.";
+		int w = Math.min(Theme.width(hint) + 16, this.width - 8);
+		Theme.box(g, (this.width - w) / 2, this.height - 74, w, 16, 2, Theme.background());
+		Theme.centered(g, hint, this.width / 2, this.height - 70, w - 12, Theme.text());
 	}
 
 	@Override

@@ -54,7 +54,7 @@ public class ThemeTest implements FabricClientGameTest {
 				Modules.THEME.set(Modules.THEME.options.getLast());
 			});
 			context.waitTicks(3);
-			this.click(context, 5 + 50, 5 + 114); // Theme
+			this.click(context, 5 + 50, 5 + 158); // Theme
 			this.pause(context, 600);
 			this.click(context, 5 + 200, 5 + 49); // Color theme
 			this.pause(context, 700);

@@ -290,7 +290,7 @@ public class MenuScreen extends Screen {
 		if (this.minecraft.level == null) return;
 
 		// Arrows in all four directions.
-		icon = this.sideButton(g, "Move buddy", MOVE_X, mouseX, mouseY);
+		icon = this.sideButton(g, "Move HUD", MOVE_X, mouseX, mouseY);
 		middle = MOVE_X + BUTTON_W / 2;
 		top = this.buttonY() + 8;
 		g.fill(middle - 4, top, middle + 5, top + 1, icon);

@@ -8,7 +8,7 @@ import java.util.Map;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /** What you are earning on SkyBlock: a full page in the normal menu, and a small panel in the dropdown one. */
-final class Dashboard {
+public final class Dashboard {
 	private static final int TILE_H = 42;
 	private static final int GAP = 12;
 	private static final int STATUS_H = 32;
@@ -27,7 +27,7 @@ final class Dashboard {
 	}
 
 	/** Short enough to read at a glance: 950, 12.3K, 4.56M. */
-	static String number(double value) {
+	public static String number(double value) {
 		if (Double.isNaN(value)) return "-";
 		if (value < 999.5) return String.valueOf(Math.round(value));
 		if (value < 999_950) return String.format(Locale.ROOT, "%.1fK", value / 1e3);

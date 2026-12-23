@@ -11,7 +11,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 
 /** The view behind panels and the hotbar: a striped sun going down behind hills and pine trees. */
-final class Sunset {
+public final class Sunset {
 	private static final int SHADOW = 6;
 	private static final int[] DARK_SKY = {0x2B2226, 0x3A2628, 0x57302A, 0x86442F, 0xB5603F};
 	private static final int[] CREAM_SKY = {0xFAF9F5, 0xFBF1E8, 0xF9DFCC, 0xF3BF9F, 0xEA9C78};
@@ -26,6 +26,22 @@ final class Sunset {
 	private static final Map<Integer, Identifier> CREAM = new HashMap<>();
 
 	private Sunset() {
+	}
+
+	/** A panel like the inventory: the view in a frame that is lit from above. */
+	public static void framed(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+		panel(g, x, y, w, h);
+		int side = Theme.accent();
+		g.fill(x + 1, y, x + w - 1, y + 1, Theme.accentLight());
+		g.fill(x, y + 1, x + 1, y + h - 1, side);
+		g.fill(x + w - 1, y + 1, x + w, y + h - 1, side);
+		g.fill(x + 1, y + h - 1, x + w - 1, y + h, Theme.tone(0xFFB85C3F));
+	}
+
+	/** Something to read on in front of the view, like the slots of the inventory. */
+	public static void tile(GuiGraphicsExtractor g, int x, int y, int w, int h) {
+		Theme.box(g, x, y, w, h, 2, Theme.pick(Theme.tone(0xD8171210), Theme.tone(0xD8FFF6EC)));
+		g.fill(x + 2, y + h - 1, x + w - 2, y + h, Theme.pick(Theme.tone(0xFF6B4334), Theme.tone(0xFFB87A5D)));
 	}
 
 	/** The back of a whole panel, with a soft shadow around it. */

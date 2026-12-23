@@ -57,6 +57,12 @@ public final class InventorySkin {
 
 	public static boolean texture(GuiGraphicsExtractor g, Identifier id, int x, int y, float u, float v, int w, int h,
 			int regionW, int regionH, int textureW, int textureH, int color) {
+		// Cards need no chest behind them.
+		if (CardMenu.active(Minecraft.getInstance().gui.screen()) && id.getPath().startsWith("textures/gui/container/")) {
+			skinned = Minecraft.getInstance().gui.screen();
+			return true;
+		}
+
 		if (!Modules.INVENTORY.enabled() || !id.getNamespace().equals("minecraft") || !isBackground(id.getPath())) return false;
 		Art.Picture picture = picture(id);
 		if (picture == null) return false;

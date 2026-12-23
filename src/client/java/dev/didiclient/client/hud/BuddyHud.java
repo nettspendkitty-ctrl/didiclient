@@ -1,6 +1,7 @@
 package dev.didiclient.client.hud;
 
 import dev.didiclient.client.gui.Buddy;
+import dev.didiclient.client.module.Category;
 import dev.didiclient.client.module.Setting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -14,7 +15,7 @@ public class BuddyHud extends HudModule {
 	}
 
 	private BuddyHud(Setting.Slider size) {
-		super("buddy", "HUD buddy", "A friend who walks when you do", true, 1, 1, size);
+		super("buddy", "HUD buddy", "A friend who walks when you do", Category.BUDDY, true, false, 1, 1, size);
 		this.size = size;
 	}
 

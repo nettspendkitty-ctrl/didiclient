@@ -3,9 +3,9 @@
 	"package": "dev.didiclient.client.mixin",
 	"compatibilityLevel": "JAVA_25",
 	"client": ["AbstractContainerScreenMixin",
-		"ActionBarMixin", "AbstractSelectionListMixin", "ContextualBarMixin", "CursorTypeMixin", "FontTextureMixin", "GuiGraphicsExtractorMixin", "GuiMixin",
+		"ActionBarMixin", "AbstractSelectionListMixin", "CardMenuMixin", "ClientPacketListenerMixin", "ContextualBarMixin", "CursorTypeMixin", "FontTextureMixin", "GuiGraphicsExtractorMixin", "GuiMixin",
 		"GuiTextRenderStateMixin",
-		"HudMixin", "ScreenMixin",
+		"HandMixin", "HudMixin", "PlayerModelMixin", "ScreenMixin",
 		"TextCursorUtilsMixin"],
 	"injectors": { "defaultRequire": 1 }
 }

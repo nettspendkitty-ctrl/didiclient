@@ -1,5 +1,6 @@
 package dev.didiclient.client.mixin;
 
+import dev.didiclient.client.gui.CardMenu;
 import dev.didiclient.client.gui.ContainerPanel;
 import dev.didiclient.client.gui.InventorySkin;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -23,7 +24,7 @@ abstract class AbstractContainerScreenMixin implements ContainerPanel {
 
 	@Inject(method = "extractContents", at = @At("HEAD"))
 	private void didiclient$buddy(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo ci) {
-		if ((Object) this instanceof CreativeModeInventoryScreen) return;
+		if ((Object) this instanceof CreativeModeInventoryScreen || CardMenu.active((Screen) (Object) this)) return;
 		InventorySkin.buddy(graphics, (Screen) (Object) this, this.leftPos, this.topPos, this.imageWidth, this.imageHeight);
 	}
 

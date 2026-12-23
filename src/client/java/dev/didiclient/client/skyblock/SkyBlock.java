@@ -2,9 +2,11 @@ package dev.didiclient.client.skyblock;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 import net.minecraft.world.scores.DisplaySlot;
@@ -41,13 +43,24 @@ public final class SkyBlock {
 	public static void register() {
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			if (ticks++ % 10 == 0) update(client);
+			if (!present) return;
+			Mining.tick(client);
+			Chests.tick(client);
+			if (ticks % 5 == 0 && client.gui.screen() instanceof AbstractContainerScreen<?> screen) Pet.readMenu(screen);
 		});
 		ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
-			if (!overlay) chat(plain(message.getString()));
+			if (overlay || !present) return;
+			// Line breaks separate the rewards of a chest.
+			String text = message.getString().lines().map(SkyBlock::plain).collect(Collectors.joining("\n"));
+			chat(text);
+			Pickaxe.chat(text);
+			Powder.chat(text);
+			Chests.chat(text);
+			Pet.chat(text);
 		});
 	}
 
-	private static long now() {
+	static long now() {
 		return Util.getMillis() + skipped;
 	}
 
@@ -57,11 +70,11 @@ public final class SkyBlock {
 	}
 
 	/** Without colour codes, and without the invisible symbols Hypixel hides in the sidebar. */
-	private static String plain(String text) {
+	public static String plain(String text) {
 		return text.replaceAll("§.", "").replaceAll("[^\\x20-\\x7E]", "");
 	}
 
-	private static double number(String digits) {
+	static double number(String digits) {
 		return Double.parseDouble(digits.replace(",", ""));
 	}
 
@@ -85,6 +98,18 @@ public final class SkyBlock {
 			}
 		}
 
+		if (present && client.getConnection() != null) {
+			for (var player : client.getConnection().getListedOnlinePlayers()) {
+				if (player.getTabListDisplayName() == null) continue;
+				String line = plain(player.getTabListDisplayName().getString()).stripTrailing();
+				Pickaxe.tab(line);
+				Pet.tab(line);
+			}
+		} else if (!present) {
+			Chests.clear();
+			Pickaxe.clear();
+		}
+
 		long now = now();
 		session.tick(now, present);
 		// After a trip through a lobby the first amount is only where we start from.
@@ -98,7 +123,7 @@ public final class SkyBlock {
 	}
 
 	private static void chat(String message) {
-		if (!present || !message.startsWith("You have withdrawn ") || !message.contains(" coins")) return;
+		if (!message.startsWith("You have withdrawn ") || !message.contains(" coins")) return;
 		long now = now();
 		bankUntil = now + BANK_AFTER;
 		if (now - lastGainAt < BANK_BEFORE) session.removeCoins(lastGain);
@@ -143,12 +168,19 @@ public final class SkyBlock {
 
 	public static void reset() {
 		session = new Session();
+		Powder.reset();
+		Mining.reset();
 		lastGainAt = Long.MIN_VALUE / 2;
 	}
 
 	/** Coins in your purse, or NaN when there is no purse to see. */
 	public static double purse() {
 		return purse;
+	}
+
+	/** Whether you are on SkyBlock right now. */
+	public static boolean present() {
+		return present;
 	}
 
 	public static String state() {

@@ -36,11 +36,13 @@ public class DropdownScreen extends Screen {
 		boolean placed;
 		int x;
 		int y;
-		boolean open = true;
+		boolean open;
 		double scroll;
 
 		Panel(Category category) {
 			this.category = category;
+			// Six open panels do not fit in a small window.
+			this.open = category != Category.SKYBLOCK && category != Category.LOOKS;
 		}
 
 		List<Module> modules() {
@@ -95,9 +97,26 @@ public class DropdownScreen extends Screen {
 		}
 	}
 
-	/** The dashboard and the buddy share the first column. */
-	private static int startY(Category category) {
-		return category == Category.BUDDY ? TOP + HEADER + Dashboard.SMALL_HEIGHT + 3 + 12 : TOP;
+	private static int column(Category category) {
+		return switch (category) {
+			case DASHBOARD, BUDDY -> 0;
+			case GAME, SKYBLOCK, LOOKS -> 1;
+			case THEME -> 2;
+		};
+	}
+
+	/** Under the others in its column, however tall those are right now. */
+	private int startY(Category category) {
+		int y = TOP;
+
+		for (Category other : new Category[] {Category.DASHBOARD, Category.GAME, Category.SKYBLOCK, Category.BUDDY, Category.LOOKS}) {
+			if (other == category) break;
+			if (column(other) != column(category)) continue;
+			Panel above = PANELS.stream().filter(panel -> panel.category == other).findFirst().orElseThrow();
+			if (!above.placed) y += HEADER + Math.round(this.contentHeight(above) * this.anim(above).to(above.open, 16)) + 12;
+		}
+
+		return y;
 	}
 
 	private float scale() {
@@ -122,8 +141,7 @@ public class DropdownScreen extends Screen {
 	private int offset(Panel panel) {
 		if (panel.placed) return panel.x;
 		int gap = Math.clamp((this.layoutW() - WIDTH * 3 - 16) / 2, 4, MAX_GAP);
-		int column = Math.max(0, panel.category.ordinal() - 1);
-		return (column - 1) * (WIDTH + gap) - WIDTH / 2;
+		return (column(panel.category) - 1) * (WIDTH + gap) - WIDTH / 2;
 	}
 
 	private int left(Panel panel) {
@@ -131,7 +149,7 @@ public class DropdownScreen extends Screen {
 	}
 
 	private int top(Panel panel) {
-		return Math.clamp(panel.placed ? panel.y : startY(panel.category), 12, Math.max(12, this.barY() - HEADER - ROW * 2));
+		return Math.clamp(panel.placed ? panel.y : this.startY(panel.category), 12, Math.max(12, this.barY() - HEADER - (panel.open ? ROW * 2 : 4)));
 	}
 
 	private int barX() {
@@ -293,7 +311,7 @@ public class DropdownScreen extends Screen {
 		Theme.box(g, x - 1, y - 1, BAR_W + 2, BAR_H + 2, 3, Theme.accent());
 		Theme.box(g, x, y, BAR_W, BAR_H, 3, Theme.background());
 		this.barButton(g, "Normal menu", x + 2, y + 2, mouseX, mouseY);
-		if (this.minecraft.level != null) this.barButton(g, "Move buddy", x + BAR_W - BUTTON - 2, y + 2, mouseX, mouseY);
+		if (this.minecraft.level != null) this.barButton(g, "Move HUD", x + BAR_W - BUTTON - 2, y + 2, mouseX, mouseY);
 
 		Module module = hovered == null || this.held != null ? null : this.moduleAt(hovered, mouseY);
 		String text = hovered != null && this.held == null && hovered.category == Category.DASHBOARD ? SkyBlock.place()

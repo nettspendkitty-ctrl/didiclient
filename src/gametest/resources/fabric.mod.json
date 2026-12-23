@@ -7,6 +7,6 @@
 	"mixins": ["didiclient-test.mixins.json"],
 	"entrypoints": {
 		"client": ["dev.didiclient.test.FontTest"],
-		"fabric-client-gametest": ["dev.didiclient.test.FontTest", "dev.didiclient.test.InventoryTest", "dev.didiclient.test.GuiTest", "dev.didiclient.test.CreamTest", "dev.didiclient.test.ThemeTest", "dev.didiclient.test.DashboardTest"]
+		"fabric-client-gametest": ["dev.didiclient.test.FontTest", "dev.didiclient.test.InventoryTest", "dev.didiclient.test.GuiTest", "dev.didiclient.test.CreamTest", "dev.didiclient.test.ThemeTest", "dev.didiclient.test.DashboardTest", "dev.didiclient.test.SkyBlockTest"]
 	}
 }
