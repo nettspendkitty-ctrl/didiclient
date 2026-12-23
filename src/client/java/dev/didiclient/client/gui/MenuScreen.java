@@ -30,6 +30,12 @@ public class MenuScreen extends Screen {
 	private static final int BOTTOM = 14;
 	private static final int HEADER = 32;
 	private static final int CATEGORY = 22;
+	/** The two buttons at the bottom of the sidebar. */
+	private static final int BUTTON_W = 41;
+	private static final int SWITCH_X = 6;
+	private static final int MOVE_X = SIDEBAR - 6 - BUTTON_W;
+	private static final int BUDDY_X = 12;
+	private static final int BUDDY_Y = 14;
 
 	/** Remembered while the game runs, so the menu reopens where it was left. */
 	private static Category category = Category.DASHBOARD;
@@ -159,10 +165,6 @@ public class MenuScreen extends Screen {
 		return this.listY() - Math.round(this.shownScroll.get());
 	}
 
-	private int buddyX() {
-		return (SIDEBAR - Buddy.WIDTH * 2) / 2;
-	}
-
 	private void clampScroll() {
 		this.scroll = Math.clamp(this.scroll, 0.0, Math.max(0, this.contentHeight() - this.listH()));
 	}
@@ -182,15 +184,11 @@ public class MenuScreen extends Screen {
 	}
 
 	private int categoryY(int index) {
-		return 68 + index * CATEGORY;
+		return 40 + index * CATEGORY;
 	}
 
-	private int editY() {
+	private int buttonY() {
 		return this.panelH() - BOTTOM - 16;
-	}
-
-	private int switchY() {
-		return this.minecraft.level == null ? this.editY() : this.editY() - CATEGORY;
 	}
 
 	@Override
@@ -268,8 +266,8 @@ public class MenuScreen extends Screen {
 
 	private void sidebar(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		float hop = Anim.progress(this.hopped, 0, 400);
-		Buddy.drawWatching(g, this.buddyX(), 18 - Math.round(4 * hop * (1 - hop) * 10), 2, mouseX, mouseY);
-		Theme.centered(g, "Didi Client", SIDEBAR / 2, 46, SIDEBAR - 12, Theme.text());
+		Buddy.drawWatching(g, BUDDY_X, BUDDY_Y - Math.round(4 * hop * (1 - hop) * 6), 1, mouseX, mouseY);
+		Theme.fitted(g, "Didi Client", BUDDY_X + Buddy.WIDTH + 5, 15, SIDEBAR - BUDDY_X - Buddy.WIDTH - 9, Theme.text());
 
 		// One highlight slides between the categories.
 		int highlight = Math.round(this.selected.to(category.ordinal(), 16) * CATEGORY);
@@ -282,14 +280,36 @@ public class MenuScreen extends Screen {
 			Theme.fitted(g, entry.title, 13 + Math.round(hover * 3), y + 4, SIDEBAR - 28, Theme.mix(Theme.text(), Theme.INK, near));
 		}
 
-		this.sideButton(g, "Dropdown menu", this.switchY(), mouseX, mouseY);
-		if (this.minecraft.level != null) this.sideButton(g, "Move buddy", this.editY(), mouseX, mouseY);
+		// Three panels hanging down.
+		int middle = SWITCH_X + BUTTON_W / 2;
+		int top = this.buttonY() + 4;
+		int icon = this.sideButton(g, "Dropdown menu", SWITCH_X, mouseX, mouseY);
+		g.fill(middle - 6, top, middle - 2, top + 8, icon);
+		g.fill(middle - 1, top, middle + 3, top + 5, icon);
+		g.fill(middle + 4, top, middle + 8, top + 7, icon);
+		if (this.minecraft.level == null) return;
+
+		// Arrows in all four directions.
+		icon = this.sideButton(g, "Move buddy", MOVE_X, mouseX, mouseY);
+		middle = MOVE_X + BUTTON_W / 2;
+		top = this.buttonY() + 8;
+		g.fill(middle - 4, top, middle + 5, top + 1, icon);
+		g.fill(middle, top - 4, middle + 1, top + 5, icon);
+
+		for (int side : new int[] {-3, 3}) {
+			g.fill(middle + side, top - 1, middle + side + 1, top + 2, icon);
+			g.fill(middle - 1, top + side, middle + 2, top + side + 1, icon);
+		}
 	}
 
-	private void sideButton(GuiGraphicsExtractor g, String text, int y, int mouseX, int mouseY) {
-		float hover = this.anim(text).to(Theme.inside(mouseX, mouseY, 6, y, SIDEBAR - 12, 16), 16);
-		Theme.box(g, 6, y, SIDEBAR - 12, 16, 3, Theme.mix(Theme.cardHover(), Theme.track(), hover));
-		Theme.centered(g, text, SIDEBAR / 2, y + 4, SIDEBAR - 20, Theme.text());
+	/** Shows its name while the mouse is on it. Returns the colour for its icon. */
+	private int sideButton(GuiGraphicsExtractor g, String name, int x, int mouseX, int mouseY) {
+		int y = this.buttonY();
+		boolean over = Theme.inside(mouseX, mouseY, x, y, BUTTON_W, 16);
+		float hover = this.anim(name).to(over, 16);
+		Theme.box(g, x, y, BUTTON_W, 16, 3, Theme.mix(Theme.cardHover(), Theme.track(), hover));
+		if (over) Theme.centered(g, name, SIDEBAR / 2, y - 13, SIDEBAR - 12, Theme.muted());
+		return Theme.mix(Theme.muted(), Theme.text(), hover);
 	}
 
 	private void scrollbar(GuiGraphicsExtractor g) {
@@ -341,7 +361,7 @@ public class MenuScreen extends Screen {
 		double mx = this.layoutX(event.x());
 		double my = this.layoutY(event.y());
 
-		if (Theme.inside(mx, my, this.buddyX(), 18, Buddy.WIDTH * 2, Buddy.HEIGHT * 2)) {
+		if (Theme.inside(mx, my, BUDDY_X, BUDDY_Y, Buddy.WIDTH, Buddy.HEIGHT)) {
 			this.hopped = Util.getMillis();
 			return true;
 		}
@@ -357,13 +377,13 @@ public class MenuScreen extends Screen {
 			}
 		}
 
-		if (Theme.inside(mx, my, 6, this.switchY(), SIDEBAR - 12, 16)) {
+		if (Theme.inside(mx, my, SWITCH_X, this.buttonY(), BUTTON_W, 16)) {
 			Theme.clickSound();
 			Modules.DROPDOWN.toggle();
 			return true;
 		}
 
-		if (this.minecraft.level != null && Theme.inside(mx, my, 6, this.editY(), SIDEBAR - 12, 16)) {
+		if (this.minecraft.level != null && Theme.inside(mx, my, MOVE_X, this.buttonY(), BUTTON_W, 16)) {
 			this.minecraft.gui.setScreen(new HudEditScreen(this));
 			return true;
 		}

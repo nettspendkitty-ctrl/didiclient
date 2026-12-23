@@ -54,7 +54,7 @@ public class ThemeTest implements FabricClientGameTest {
 				Modules.THEME.set(Modules.THEME.options.getLast());
 			});
 			context.waitTicks(3);
-			this.click(context, 5 + 50, 5 + 142); // Theme
+			this.click(context, 5 + 50, 5 + 114); // Theme
 			this.pause(context, 600);
 			this.click(context, 5 + 200, 5 + 49); // Color theme
 			this.pause(context, 700);
@@ -120,7 +120,7 @@ public class ThemeTest implements FabricClientGameTest {
 		context.takeScreenshot("text_still");
 		context.runOnClient(_ -> Modules.ANIMATED_TEXT.toggle());
 		// At 854x480 the menus are drawn at two pixels per unit, so the layout is 427x240 and the menu starts at 5, 5.
-		this.click(context, 5 + 46, 5 + 208);
+		this.click(context, 5 + 26, 5 + 208);
 		context.waitTicks(3);
 		check(context.computeOnClient(client -> client.gui.screen() instanceof DropdownScreen), "the button should open the dropdown menu");
 		this.pause(context, 900);

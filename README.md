@@ -4,12 +4,12 @@ A client-side Fabric mod for Minecraft 26.3: a mod menu, a movable HUD buddy and
 
 - Type `/didi` in chat (or press **Right Shift**) to open the menu. Click a card to toggle it, and `+` (or right click) for its settings.
 - The first page is a dashboard for Hypixel SkyBlock: coins and skill XP per hour, your purse, a graph and the time to the next level. It reads the sidebar and the action bar. The clock stops after two minutes without income, and money you take out of the bank does not count.
-- **Move buddy** in the menu lets you drag the HUD buddy around.
+- **Move buddy** (the arrows icon at the bottom left) lets you drag the HUD buddy around.
 - Clicks shoot out little buddies, and the mouse pointer is one too. Both can be switched off under Buddy.
 - Minecraft's own menus wear the same theme. Theme > Themed menus switches that off.
 - Theme > Sizes sets the size of the main menu and the mod menu, from 1 to 4 like Minecraft's GUI Scale. Auto suits the window. Sizes that would not fit the window are not offered.
 - Theme > Color theme recolours everything: pick one of seven themes, or mix your own with Custom.
-- **Dropdown menu** in the menu shows it as panels instead: drag them by the top, click the top to fold them, right click for settings. **Normal menu** goes back.
+- **Dropdown menu** (the panels icon at the bottom left) shows it as panels instead: drag them by the top, click the top to fold them, right click for settings. **Normal menu** goes back.
 - Every screen uses the font from your texture pack, if it has one. High resolution fonts are smoothed, and wide ones shrink to fit.
 - Inventories, chests and every other container wear the theme too, and so do the hotbar, hearts, food, armor and XP bar. Each has a switch under In game.
 - Buddy > Buddy cursor has the cursor size, and Buddy > Click buddies has how many come out of a click and how big they are.
